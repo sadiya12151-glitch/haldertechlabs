@@ -1,0 +1,6 @@
+{
+  "name": "HalderTechLabs — Game Development Studio",
+  "description": "Crafting world-class gaming experiences from Bangladesh to the globe. HalderTechLabs is a modern game development studio empowering local talent and building games for players worldwide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

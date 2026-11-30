@@ -801,7 +801,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {STUDIO_COPY.aboutSection.members.map((member, index) => (
                   <motion.div
                     key={member.id}
@@ -813,93 +813,114 @@ export default function App() {
                       delay: index * 0.08,
                       ease: EASE_OUT_EXPO,
                     }}
-                    className="group relative rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#13131E] to-[#0C0C14] p-7 sm:p-8 transition-all duration-200 hover:border-[#A855F7]/45"
+                    className="group relative rounded-[22px] border border-white/[0.12] bg-[#0B0B13]/90 p-2 shadow-[0_32px_90px_-30px_rgba(0,0,0,0.95)] transition-all duration-300 hover:border-[#C084FC]/50"
                   >
                     <div
-                      className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-[#C084FC]/60 to-transparent transition-colors"
+                      className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/55 to-transparent"
                       aria-hidden="true"
                     />
 
-                    {member.photo && !aboutPhotoErrors[member.id] ? (
-                      <div className="relative mb-6 h-72 sm:h-80 w-full overflow-hidden rounded-xl border border-[#A855F7]/30 bg-[#090910] shadow-[0_16px_40px_-16px_rgba(147,51,234,0.45)]">
-                        <img
-                          src={member.photo}
-                          alt={member.name[language]}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
-                          }
-                          className="h-full w-full object-cover object-[50%_25%] transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                        <div
-                          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0C0C14]/85 via-[#0C0C14]/25 to-transparent"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    ) : (
-                      <div className="mb-6 flex h-72 sm:h-80 w-full items-center justify-center rounded-xl border border-white/10 bg-[#090910] text-[#C084FC]">
-                        <User className="w-12 h-12" />
-                      </div>
-                    )}
+                    <div className="relative h-full rounded-[16px] border border-white/[0.06] bg-gradient-to-b from-[#151523] via-[#10101A] to-[#08080E] p-5 sm:p-6">
+                      {member.photo && !aboutPhotoErrors[member.id] ? (
+                        <div className="relative mb-6 aspect-[4/5] w-full overflow-hidden rounded-[12px] border border-white/[0.1] bg-[#06060A] shadow-[0_18px_45px_-20px_rgba(147,51,234,0.45)]">
+                          <div
+                            className="pointer-events-none absolute inset-x-8 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                            aria-hidden="true"
+                          />
+                          <img
+                            src={member.photo}
+                            alt={member.name[language]}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
+                            }
+                            className="h-full w-full object-cover object-[50%_55%] transition-transform duration-500 group-hover:scale-[1.02]"
+                          />
+                          <div
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#08080E]/55 to-transparent"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      ) : (
+                        <div className="mb-6 flex aspect-[4/5] w-full items-center justify-center rounded-[12px] border border-white/10 bg-[#06060A] text-[#C084FC]">
+                          <User className="w-12 h-12" />
+                        </div>
+                      )}
 
-                    <div className="pb-5 border-b border-white/[0.08]">
-                      <p className="font-mono text-xs font-medium tracking-wider text-[#C084FC] uppercase">
-                        {member.role[language]}
-                      </p>
-                      <h3 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white">
-                        {member.name[language]}
-                      </h3>
-                    </div>
-
-                    <dl className="mt-5 space-y-3.5 text-sm">
-                      <div className="flex items-center justify-between gap-4">
-                        <dt className="text-slate-400">
-                          {STUDIO_COPY.aboutSection.labels.role[language]}
-                        </dt>
-                        <dd className="font-medium text-white text-right">
-                          {member.role[language]}
-                        </dd>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-4">
-                        <dt className="text-slate-400">
-                          {STUDIO_COPY.aboutSection.labels.age[language]}
-                        </dt>
-                        <dd className="font-medium text-white tabular-nums text-right">
-                          {member.age[language]}
-                        </dd>
+                      {/* Executive Role & Identity Header */}
+                      <div className="pb-5 border-b border-white/[0.08]">
+                        <div className="flex items-center gap-3">
+                          <BrandMark className="w-4 h-4 shrink-0" />
+                          <p className="font-display text-xs sm:text-sm font-semibold tracking-[0.14em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent">
+                            {member.role[language]}
+                          </p>
+                          <span
+                            className="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <h3 className="mt-2.5 font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-white">
+                          {member.name[language]}
+                        </h3>
                       </div>
 
-                      <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/[0.06]">
-                        <dt className="inline-flex items-center gap-2 text-slate-400">
-                          <Phone className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
-                          <span>{STUDIO_COPY.aboutSection.labels.mobile[language]}</span>
-                        </dt>
-                        <dd className="text-right">
-                          <a
-                            href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
-                            className="font-mono text-sm text-slate-200 hover:text-[#C084FC] transition-colors tabular-nums"
-                          >
+                      {/* Structured Executive Details */}
+                      <dl className="mt-5 space-y-3 text-sm">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="rounded-xl border border-white/[0.07] bg-[#07070D]/80 px-4 py-3">
+                            <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                              {STUDIO_COPY.aboutSection.labels.role[language]}
+                            </dt>
+                            <dd className="mt-1 font-display text-sm font-semibold bg-gradient-to-r from-white via-[#F3E8FF] to-[#D8B4FE] bg-clip-text text-transparent">
+                              {member.role[language]}
+                            </dd>
+                          </div>
+
+                          <div className="rounded-xl border border-white/[0.07] bg-[#07070D]/80 px-4 py-3">
+                            <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                              {STUDIO_COPY.aboutSection.labels.age[language]}
+                            </dt>
+                            <dd className="mt-1 font-display text-sm font-semibold text-white tabular-nums">
+                              {member.age[language]}
+                            </dd>
+                          </div>
+                        </div>
+
+                        <a
+                          href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
+                          className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-[#07070D]/80 px-4 py-3 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
+                        >
+                          <dt className="inline-flex items-center gap-3 text-slate-300">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
+                              <Phone className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-xs font-medium text-slate-400">
+                              {STUDIO_COPY.aboutSection.labels.mobile[language]}
+                            </span>
+                          </dt>
+                          <dd className="font-mono text-sm font-medium text-white tabular-nums">
                             {member.mobile}
-                          </a>
-                        </dd>
-                      </div>
+                          </dd>
+                        </a>
 
-                      <div className="flex items-center justify-between gap-4">
-                        <dt className="inline-flex items-center gap-2 text-slate-400">
-                          <Mail className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
-                          <span>{STUDIO_COPY.aboutSection.labels.gmail[language]}</span>
-                        </dt>
-                        <dd className="text-right min-w-0">
-                          <a
-                            href={`mailto:${member.gmail}`}
-                            className="text-slate-200 hover:text-[#C084FC] transition-colors break-all"
-                          >
+                        <a
+                          href={`mailto:${member.gmail}`}
+                          className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-[#07070D]/80 px-4 py-3 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
+                        >
+                          <dt className="inline-flex items-center gap-3 text-slate-300 shrink-0">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
+                              <Mail className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-xs font-medium text-slate-400">
+                              {STUDIO_COPY.aboutSection.labels.gmail[language]}
+                            </span>
+                          </dt>
+                          <dd className="text-sm font-medium text-slate-100 break-all text-right">
                             {member.gmail}
-                          </a>
-                        </dd>
-                      </div>
-                    </dl>
+                          </dd>
+                        </a>
+                      </dl>
+                    </div>
                   </motion.div>
                 ))}
               </div>

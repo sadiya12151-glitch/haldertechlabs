@@ -9,6 +9,8 @@ import {
   Handshake,
   Mail,
   MapPin,
+  Phone,
+  User,
 } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
@@ -36,6 +38,7 @@ export default function App() {
   const [portfolioUrl, setPortfolioUrl] = useState('');
   const [message, setMessage] = useState('');
   const [portraitError, setPortraitError] = useState(false);
+  const [aboutPhotoErrors, setAboutPhotoErrors] = useState<Record<string, boolean>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedInquiry, setSubmittedInquiry] = useState<{
     name: string;
@@ -163,6 +166,12 @@ export default function App() {
                 className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
               >
                 {STUDIO_COPY.nav.contact[language]}
+              </a>
+              <a
+                href="#about"
+                className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
+              >
+                {STUDIO_COPY.nav.about[language]}
               </a>
             </nav>
 
@@ -767,6 +776,135 @@ export default function App() {
               </div>
             </div>
           </section>
+
+          {/* About Us — Leadership & Direct Contact Section */}
+          <section id="about" className="relative border-t border-white/[0.08] bg-[#08080F]/60 backdrop-blur-sm">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/35 to-transparent"
+              aria-hidden="true"
+            />
+
+            <div className="mx-auto max-w-[1200px] px-6 py-20 lg:py-24 space-y-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+                <div className="lg:col-span-7 space-y-3.5">
+                  <p className="text-xs font-semibold tracking-wide text-[#C084FC]">
+                    {STUDIO_COPY.aboutSection.kicker[language]}
+                  </p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
+                    {STUDIO_COPY.aboutSection.heading[language]}
+                  </h2>
+                </div>
+                <div className="lg:col-span-5">
+                  <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                    {STUDIO_COPY.aboutSection.intro[language]}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {STUDIO_COPY.aboutSection.members.map((member, index) => (
+                  <motion.div
+                    key={member.id}
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{
+                      duration: 0.4,
+                      delay: index * 0.08,
+                      ease: EASE_OUT_EXPO,
+                    }}
+                    className="group relative rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#13131E] to-[#0C0C14] p-7 sm:p-8 transition-all duration-200 hover:border-[#A855F7]/45"
+                  >
+                    <div
+                      className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-[#C084FC]/60 to-transparent transition-colors"
+                      aria-hidden="true"
+                    />
+
+                    {member.photo && !aboutPhotoErrors[member.id] ? (
+                      <div className="relative mb-6 h-72 sm:h-80 w-full overflow-hidden rounded-xl border border-[#A855F7]/30 bg-[#090910] shadow-[0_16px_40px_-16px_rgba(147,51,234,0.45)]">
+                        <img
+                          src={member.photo}
+                          alt={member.name[language]}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
+                          }
+                          className="h-full w-full object-cover object-[50%_25%] transition-transform duration-300 group-hover:scale-[1.02]"
+                        />
+                        <div
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0C0C14]/85 via-[#0C0C14]/25 to-transparent"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    ) : (
+                      <div className="mb-6 flex h-72 sm:h-80 w-full items-center justify-center rounded-xl border border-white/10 bg-[#090910] text-[#C084FC]">
+                        <User className="w-12 h-12" />
+                      </div>
+                    )}
+
+                    <div className="pb-5 border-b border-white/[0.08]">
+                      <p className="font-mono text-xs font-medium tracking-wider text-[#C084FC] uppercase">
+                        {member.role[language]}
+                      </p>
+                      <h3 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white">
+                        {member.name[language]}
+                      </h3>
+                    </div>
+
+                    <dl className="mt-5 space-y-3.5 text-sm">
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="text-slate-400">
+                          {STUDIO_COPY.aboutSection.labels.role[language]}
+                        </dt>
+                        <dd className="font-medium text-white text-right">
+                          {member.role[language]}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="text-slate-400">
+                          {STUDIO_COPY.aboutSection.labels.age[language]}
+                        </dt>
+                        <dd className="font-medium text-white tabular-nums text-right">
+                          {member.age[language]}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/[0.06]">
+                        <dt className="inline-flex items-center gap-2 text-slate-400">
+                          <Phone className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
+                          <span>{STUDIO_COPY.aboutSection.labels.mobile[language]}</span>
+                        </dt>
+                        <dd className="text-right">
+                          <a
+                            href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
+                            className="font-mono text-sm text-slate-200 hover:text-[#C084FC] transition-colors tabular-nums"
+                          >
+                            {member.mobile}
+                          </a>
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="inline-flex items-center gap-2 text-slate-400">
+                          <Mail className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
+                          <span>{STUDIO_COPY.aboutSection.labels.gmail[language]}</span>
+                        </dt>
+                        <dd className="text-right min-w-0">
+                          <a
+                            href={`mailto:${member.gmail}`}
+                            className="text-slate-200 hover:text-[#C084FC] transition-colors break-all"
+                          >
+                            {member.gmail}
+                          </a>
+                        </dd>
+                      </div>
+                    </dl>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </section>
         </main>
 
         {/* Quiet Footer */}
@@ -794,6 +932,9 @@ export default function App() {
               </a>
               <a href="#contact" className="hover:text-white transition-colors">
                 {STUDIO_COPY.nav.contact[language]}
+              </a>
+              <a href="#about" className="hover:text-white transition-colors">
+                {STUDIO_COPY.nav.about[language]}
               </a>
               <span aria-hidden="true">·</span>
               <button

@@ -13,6 +13,7 @@ export const STUDIO_COPY = {
     overview: { en: 'Studio', bn: 'স্টুডিও' },
     impact: { en: 'Impact', bn: 'অঙ্গীকার' },
     contact: { en: 'Contact', bn: 'যোগাযোগ' },
+    about: { en: 'About Us', bn: 'আমাদের সম্পর্কে' },
     cta: { en: 'Contact Us', bn: 'যোগাযোগ করুন' },
   },
   hero: {
@@ -150,6 +151,47 @@ export const STUDIO_COPY = {
       bn: 'HalderTechLabs-এ যোগাযোগ করার জন্য ধন্যবাদ। আমাদের বগুড়া টিম আপনার বার্তাটি পর্যালোচনা করে ২ কর্মদিবসের মধ্যে যোগাযোগ করবে।',
     },
     sendAnother: { en: 'Send Another Message', bn: 'নতুন বার্তা পাঠান' },
+  },
+  aboutSection: {
+    kicker: {
+      en: 'About Us',
+      bn: 'আমাদের সম্পর্কে',
+    },
+    heading: {
+      en: 'Leadership & Direct Contact',
+      bn: 'স্টুডিও নেতৃত্ব ও সরাসরি যোগাযোগ',
+    },
+    intro: {
+      en: 'Meet the leadership driving HalderTechLabs from Bogura, Bangladesh to the global gaming market.',
+      bn: 'বগুড়া, বাংলাদেশ থেকে বৈশ্বিক গেমিং বাজারে HalderTechLabs-কে এগিয়ে নেওয়া নেতৃত্বের সাথে পরিচিত হন।',
+    },
+    labels: {
+      name: { en: 'Name', bn: 'নাম' },
+      age: { en: 'Age', bn: 'বয়স' },
+      role: { en: 'Role', bn: 'পদবি' },
+      mobile: { en: 'Mobile Number', bn: 'মোবাইল নম্বর' },
+      gmail: { en: 'Gmail', bn: 'জিমেইল' },
+    },
+    members: [
+      {
+        id: 'founder',
+        role: { en: 'Founder & CEO, HalderTechLabs', bn: 'ফাউন্ডার ও সিইও, HalderTechLabs' },
+        name: { en: 'Gobinda Halder', bn: 'গোবিন্দ হালদার' },
+        age: { en: '17', bn: '১৭' },
+        mobile: '01343174241',
+        gmail: 'gobindahaldar72@gmail.com',
+        photo: '/assets/aistudio/Subtly_Glowing_Portrait_by_the_Railing_cbf2ced1.png',
+      },
+      {
+        id: 'partner',
+        role: { en: 'Special Partner, HalderTechLabs', bn: 'স্পেশাল পার্টনার, HalderTechLabs' },
+        name: { en: 'SK Sagor', bn: 'এসকে সাগর' },
+        age: { en: '17', bn: '১৭' },
+        mobile: '01323616290',
+        gmail: 'sksagorkumar622@gmail.com',
+        photo: '/assets/aistudio/9722_eec55843.jpg',
+      },
+    ],
   },
 };
 

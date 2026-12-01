@@ -5,6 +5,7 @@ import {
   Briefcase,
   Check,
   CheckCircle2,
+  Copy,
   Globe,
   Handshake,
   Mail,
@@ -39,6 +40,7 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [portraitError, setPortraitError] = useState(false);
   const [aboutPhotoErrors, setAboutPhotoErrors] = useState<Record<string, boolean>>({});
+  const [copiedAddress, setCopiedAddress] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedInquiry, setSubmittedInquiry] = useState<{
     name: string;
@@ -125,6 +127,28 @@ export default function App() {
     setMessage('');
     setFormError(null);
     setSubmittedInquiry(null);
+  };
+
+  const handleCopyAddress = async () => {
+    const fullText = STUDIO_COPY.currentAddress.full[language];
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(fullText);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = fullText;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      setCopiedAddress(true);
+      window.setTimeout(() => setCopiedAddress(false), 2200);
+    } catch {
+      setCopiedAddress(false);
+    }
   };
 
   return (
@@ -784,9 +808,9 @@ export default function App() {
               aria-hidden="true"
             />
 
-            <div className="mx-auto max-w-[1200px] px-6 py-20 lg:py-24 space-y-12">
+            <div className="mx-auto max-w-[1200px] px-6 py-16 lg:py-20 space-y-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-                <div className="lg:col-span-7 space-y-3.5">
+                <div className="lg:col-span-7 space-y-3">
                   <p className="text-xs font-semibold tracking-wide text-[#C084FC]">
                     {STUDIO_COPY.aboutSection.kicker[language]}
                   </p>
@@ -801,7 +825,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="mx-auto max-w-[820px] grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {STUDIO_COPY.aboutSection.members.map((member, index) => (
                   <motion.div
                     key={member.id}
@@ -813,18 +837,18 @@ export default function App() {
                       delay: index * 0.08,
                       ease: EASE_OUT_EXPO,
                     }}
-                    className="group relative rounded-[22px] border border-white/[0.12] bg-[#0B0B13]/90 p-2 shadow-[0_32px_90px_-30px_rgba(0,0,0,0.95)] transition-all duration-300 hover:border-[#C084FC]/50"
+                    className="group relative rounded-[20px] border border-white/[0.12] bg-[#0B0B13]/90 p-1.5 shadow-[0_24px_70px_-25px_rgba(0,0,0,0.95)] transition-all duration-300 hover:border-[#C084FC]/50"
                   >
                     <div
-                      className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/55 to-transparent"
+                      className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/55 to-transparent"
                       aria-hidden="true"
                     />
 
-                    <div className="relative h-full rounded-[16px] border border-white/[0.06] bg-gradient-to-b from-[#151523] via-[#10101A] to-[#08080E] p-5 sm:p-6">
+                    <div className="relative h-full rounded-[14px] border border-white/[0.06] bg-gradient-to-b from-[#151523] via-[#10101A] to-[#08080E] p-4 sm:p-5">
                       {member.photo && !aboutPhotoErrors[member.id] ? (
-                        <div className="relative mb-6 aspect-[4/5] w-full overflow-hidden rounded-[12px] border border-white/[0.1] bg-[#06060A] shadow-[0_18px_45px_-20px_rgba(147,51,234,0.45)]">
+                        <div className="relative mb-4 h-72 sm:h-80 w-full overflow-hidden rounded-[10px] border border-white/[0.1] bg-[#06060A] shadow-[0_14px_36px_-18px_rgba(147,51,234,0.45)]">
                           <div
-                            className="pointer-events-none absolute inset-x-8 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                            className="pointer-events-none absolute inset-x-6 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
                             aria-hidden="true"
                           />
                           <img
@@ -834,24 +858,24 @@ export default function App() {
                             onError={() =>
                               setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
                             }
-                            className="h-full w-full object-cover object-[50%_55%] transition-transform duration-500 group-hover:scale-[1.02]"
+                            className="h-full w-full object-cover object-[50%_42%] transition-transform duration-500 group-hover:scale-[1.02]"
                           />
                           <div
-                            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#08080E]/55 to-transparent"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#08080E]/55 to-transparent"
                             aria-hidden="true"
                           />
                         </div>
                       ) : (
-                        <div className="mb-6 flex aspect-[4/5] w-full items-center justify-center rounded-[12px] border border-white/10 bg-[#06060A] text-[#C084FC]">
-                          <User className="w-12 h-12" />
+                        <div className="mb-4 flex h-72 sm:h-80 w-full items-center justify-center rounded-[10px] border border-white/10 bg-[#06060A] text-[#C084FC]">
+                          <User className="w-10 h-10" />
                         </div>
                       )}
 
                       {/* Executive Role & Identity Header */}
-                      <div className="pb-5 border-b border-white/[0.08]">
-                        <div className="flex items-center gap-3">
-                          <BrandMark className="w-4 h-4 shrink-0" />
-                          <p className="font-display text-xs sm:text-sm font-semibold tracking-[0.14em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent">
+                      <div className="pb-3.5 border-b border-white/[0.08]">
+                        <div className="flex items-center gap-2.5">
+                          <BrandMark className="w-3.5 h-3.5 shrink-0" />
+                          <p className="font-display text-[11px] font-semibold tracking-[0.12em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent">
                             {member.role[language]}
                           </p>
                           <span
@@ -859,28 +883,28 @@ export default function App() {
                             aria-hidden="true"
                           />
                         </div>
-                        <h3 className="mt-2.5 font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-white">
+                        <h3 className="mt-1.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
                           {member.name[language]}
                         </h3>
                       </div>
 
                       {/* Structured Executive Details */}
-                      <dl className="mt-5 space-y-3 text-sm">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="rounded-xl border border-white/[0.07] bg-[#07070D]/80 px-4 py-3">
-                            <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                      <dl className="mt-3.5 space-y-2 text-xs sm:text-sm">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2">
+                            <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
                               {STUDIO_COPY.aboutSection.labels.role[language]}
                             </dt>
-                            <dd className="mt-1 font-display text-sm font-semibold bg-gradient-to-r from-white via-[#F3E8FF] to-[#D8B4FE] bg-clip-text text-transparent">
+                            <dd className="mt-0.5 font-display text-xs font-semibold bg-gradient-to-r from-white via-[#F3E8FF] to-[#D8B4FE] bg-clip-text text-transparent truncate">
                               {member.role[language]}
                             </dd>
                           </div>
 
-                          <div className="rounded-xl border border-white/[0.07] bg-[#07070D]/80 px-4 py-3">
-                            <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                          <div className="rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2">
+                            <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
                               {STUDIO_COPY.aboutSection.labels.age[language]}
                             </dt>
-                            <dd className="mt-1 font-display text-sm font-semibold text-white tabular-nums">
+                            <dd className="mt-0.5 font-display text-xs sm:text-sm font-semibold text-white tabular-nums">
                               {member.age[language]}
                             </dd>
                           </div>
@@ -888,34 +912,34 @@ export default function App() {
 
                         <a
                           href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
-                          className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-[#07070D]/80 px-4 py-3 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
+                          className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
                         >
-                          <dt className="inline-flex items-center gap-3 text-slate-300">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
-                              <Phone className="w-3.5 h-3.5" />
+                          <dt className="inline-flex items-center gap-2.5 text-slate-300">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
+                              <Phone className="w-3 h-3" />
                             </span>
                             <span className="text-xs font-medium text-slate-400">
                               {STUDIO_COPY.aboutSection.labels.mobile[language]}
                             </span>
                           </dt>
-                          <dd className="font-mono text-sm font-medium text-white tabular-nums">
+                          <dd className="font-mono text-xs sm:text-sm font-medium text-white tabular-nums">
                             {member.mobile}
                           </dd>
                         </a>
 
                         <a
                           href={`mailto:${member.gmail}`}
-                          className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-[#07070D]/80 px-4 py-3 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
+                          className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
                         >
-                          <dt className="inline-flex items-center gap-3 text-slate-300 shrink-0">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
-                              <Mail className="w-3.5 h-3.5" />
+                          <dt className="inline-flex items-center gap-2.5 text-slate-300 shrink-0">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
+                              <Mail className="w-3 h-3" />
                             </span>
                             <span className="text-xs font-medium text-slate-400">
                               {STUDIO_COPY.aboutSection.labels.gmail[language]}
                             </span>
                           </dt>
-                          <dd className="text-sm font-medium text-slate-100 break-all text-right">
+                          <dd className="text-xs font-medium text-slate-100 break-all text-right">
                             {member.gmail}
                           </dd>
                         </a>
@@ -928,47 +952,141 @@ export default function App() {
           </section>
         </main>
 
-        {/* Quiet Footer */}
-        <footer className="relative z-10 border-t border-white/[0.08] bg-[#040407]/80 backdrop-blur-md">
-          <div className="mx-auto max-w-[1200px] px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="flex items-center gap-3">
-              <BrandMark className="w-7 h-7 shrink-0" />
-              <div>
-                <div className="font-display text-sm font-bold text-white">
-                  {STUDIO_COPY.brandName}
+        {/* Quiet Footer + Premium Bottom Current Address */}
+        <footer className="relative z-10 border-t border-white/[0.08] bg-[#040407]/85 backdrop-blur-md">
+          <div className="mx-auto max-w-[1200px] px-6 pt-10 pb-12">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+              <div className="flex items-center gap-3">
+                <BrandMark className="w-7 h-7 shrink-0" />
+                <div>
+                  <div className="font-display text-sm font-bold text-white">
+                    {STUDIO_COPY.brandName}
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    {STUDIO_COPY.tagline} ·{' '}
+                    {language === 'en' ? 'Bogura, Bangladesh' : 'বগুড়া, বাংলাদেশ'}
+                  </div>
                 </div>
-                <div className="text-xs text-slate-400">
-                  {STUDIO_COPY.tagline} ·{' '}
-                  {language === 'en' ? 'Bogura, Bangladesh' : 'বগুড়া, বাংলাদেশ'}
-                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-6 text-xs text-slate-400">
+                <a href="#top" className="hover:text-white transition-colors">
+                  {STUDIO_COPY.nav.overview[language]}
+                </a>
+                <a href="#impact" className="hover:text-white transition-colors">
+                  {STUDIO_COPY.nav.impact[language]}
+                </a>
+                <a href="#contact" className="hover:text-white transition-colors">
+                  {STUDIO_COPY.nav.contact[language]}
+                </a>
+                <a href="#about" className="hover:text-white transition-colors">
+                  {STUDIO_COPY.nav.about[language]}
+                </a>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
+                  className="text-slate-300 hover:text-[#C084FC] transition-colors cursor-pointer"
+                >
+                  {language === 'en' ? 'বাংলায় দেখুন' : 'Switch to English'}
+                </button>
+              </div>
+
+              <div className="text-xs text-slate-500">
+                © {new Date().getFullYear()} HalderTechLabs. All rights reserved.
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 text-xs text-slate-400">
-              <a href="#top" className="hover:text-white transition-colors">
-                {STUDIO_COPY.nav.overview[language]}
-              </a>
-              <a href="#impact" className="hover:text-white transition-colors">
-                {STUDIO_COPY.nav.impact[language]}
-              </a>
-              <a href="#contact" className="hover:text-white transition-colors">
-                {STUDIO_COPY.nav.contact[language]}
-              </a>
-              <a href="#about" className="hover:text-white transition-colors">
-                {STUDIO_COPY.nav.about[language]}
-              </a>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
-                className="text-slate-300 hover:text-[#C084FC] transition-colors cursor-pointer"
-              >
-                {language === 'en' ? 'বাংলায় দেখুন' : 'Switch to English'}
-              </button>
-            </div>
+            {/* Very Bottom Flagship Studio Address Showcase */}
+            <div className="mt-10 pt-8 border-t border-white/[0.08]">
+              <div className="relative overflow-hidden rounded-2xl border border-white/[0.14] bg-[radial-gradient(ellipse_at_top_left,rgba(168,85,247,0.14),transparent_52%),linear-gradient(160deg,#141422_0%,#090910_55%,#12121E_100%)] p-6 sm:p-8 shadow-[0_30px_90px_-28px_rgba(147,51,234,0.34)]">
+                <div
+                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/70 to-transparent"
+                  aria-hidden="true"
+                />
+                <div
+                  className="pointer-events-none absolute inset-x-20 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9333EA]/35 to-transparent"
+                  aria-hidden="true"
+                />
 
-            <div className="text-xs text-slate-500">
-              © {new Date().getFullYear()} HalderTechLabs. All rights reserved.
+                {/* Top Plaque Header */}
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/30 bg-[#9333EA]/15 text-[#D8B4FE]">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <p className="font-display text-xs font-semibold tracking-[0.14em] text-[#D8B4FE]">
+                      {STUDIO_COPY.currentAddress.kicker[language]}
+                    </p>
+                  </div>
+
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-300">
+                    <BrandMark className="w-4 h-4 shrink-0" />
+                    <span>{STUDIO_COPY.currentAddress.subline[language]}</span>
+                  </div>
+                </div>
+
+                {/* Main Architectural Split */}
+                <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+                  <div className="lg:col-span-8 space-y-5">
+                    <div>
+                      <p className="font-display text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-[#D8B4FE] bg-clip-text text-transparent [text-wrap:balance]">
+                        {STUDIO_COPY.currentAddress.primaryLine[language]}
+                      </p>
+                      <p className="mt-1 font-display text-base sm:text-lg font-medium text-slate-200">
+                        {STUDIO_COPY.currentAddress.secondaryLine[language]}
+                      </p>
+                    </div>
+
+                    {/* Structured Locality Breakdown */}
+                    <dl className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4 border-t border-white/[0.08]">
+                      {STUDIO_COPY.currentAddress.segments.map((segment) => (
+                        <div key={segment.label.en}>
+                          <dt className="text-[11px] font-medium text-slate-400">
+                            {segment.label[language]}
+                          </dt>
+                          <dd className="mt-0.5 text-sm font-semibold text-white">
+                            {segment.value[language]}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+
+                  <div className="lg:col-span-4 lg:border-l lg:border-white/[0.08] lg:pl-7 flex flex-col items-start lg:items-end gap-4 border-t lg:border-t-0 border-white/[0.08] pt-5 lg:pt-0">
+                    <div className="lg:text-right">
+                      <p className="text-xs font-medium text-slate-400">
+                        {STUDIO_COPY.currentAddress.directLabel[language]}
+                      </p>
+                      <a
+                        href="mailto:helloitshaldertechlabs@gmail.com"
+                        className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-slate-100 hover:text-[#D8B4FE] transition-colors"
+                      >
+                        <Mail className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
+                        <span>helloitshaldertechlabs@gmail.com</span>
+                      </a>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyAddress}
+                      className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/15 hover:bg-[#9333EA]/25 hover:border-[#C084FC]/60 text-xs font-semibold text-white transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                    >
+                      {copiedAddress ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          <span>{STUDIO_COPY.currentAddress.copiedLabel[language]}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-[#D8B4FE] shrink-0" />
+                          <span>{STUDIO_COPY.currentAddress.copyLabel[language]}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </footer>

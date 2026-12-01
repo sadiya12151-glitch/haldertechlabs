@@ -193,6 +193,62 @@ export const STUDIO_COPY = {
       },
     ],
   },
+  currentAddress: {
+    kicker: {
+      en: 'Current Studio Address',
+      bn: 'বর্তমান স্টুডিও ঠিকানা',
+    },
+    primaryLine: {
+      en: 'CharJolagati, Mothurapur',
+      bn: 'চরজলাগাতী, মথুরাপুর',
+    },
+    secondaryLine: {
+      en: 'Dhunat, Bogura, Bangladesh',
+      bn: 'ধুনট, বগুড়া, বাংলাদেশ',
+    },
+    full: {
+      en: 'CharJolagati, Mothurapur, Dhunat, Bogura, Bangladesh',
+      bn: 'চরজলাগাতী, মথুরাপুর, ধুনট, বগুড়া, বাংলাদেশ',
+    },
+    subline: {
+      en: 'HalderTechLabs Headquarters',
+      bn: 'HalderTechLabs সদর দপ্তর',
+    },
+    directLabel: {
+      en: 'Direct Studio Desk',
+      bn: 'সরাসরি স্টুডিও ডেস্ক',
+    },
+    copyLabel: {
+      en: 'Copy Full Address',
+      bn: 'ঠিকানা কপি করুন',
+    },
+    copiedLabel: {
+      en: 'Address Copied',
+      bn: 'ঠিকানা কপি হয়েছে',
+    },
+    segments: [
+      {
+        label: { en: 'Village', bn: 'গ্রাম' },
+        value: { en: 'CharJolagati', bn: 'চরজলাগাতী' },
+      },
+      {
+        label: { en: 'Union', bn: 'ইউনিয়ন' },
+        value: { en: 'Mothurapur', bn: 'মথুরাপুর' },
+      },
+      {
+        label: { en: 'Upazila', bn: 'উপজেলা' },
+        value: { en: 'Dhunat', bn: 'ধুনট' },
+      },
+      {
+        label: { en: 'District', bn: 'জেলা' },
+        value: { en: 'Bogura', bn: 'বগুড়া' },
+      },
+      {
+        label: { en: 'Country', bn: 'দেশ' },
+        value: { en: 'Bangladesh', bn: 'বাংলাদেশ' },
+      },
+    ],
+  },
 };
 
 export const IMPACT_PILLARS: ImpactPillar[] = [

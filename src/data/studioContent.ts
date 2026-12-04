@@ -145,10 +145,22 @@ export const STUDIO_COPY = {
       bn: 'আপনার দক্ষতা, পূর্বের কাজ অথবা অংশীদারিত্বের লক্ষ্য সম্পর্কে লিখুন...',
     },
     submitBtn: { en: 'Send Message', bn: 'বার্তা পাঠান' },
-    successTitle: { en: 'Message Received', bn: 'আপনার বার্তা পাঠানো হয়েছে' },
+    submittingBtn: { en: 'Sending to Gmail...', bn: 'জিমেইলে পাঠানো হচ্ছে...' },
+    directTargetNote: {
+      en: 'Delivered directly to helloitshaldertechlabs@gmail.com',
+      bn: 'সরাসরি helloitshaldertechlabs@gmail.com জিমেইলে পাঠানো হবে',
+    },
+    openGmailLabel: {
+      en: 'Send via Gmail App',
+      bn: 'জিমেইল অ্যাপ দিয়ে পাঠান',
+    },
+    successTitle: {
+      en: 'Sent Directly to Studio Gmail',
+      bn: 'সরাসরি স্টুডিও জিমেইলে পাঠানো হয়েছে',
+    },
     successBody: {
-      en: 'Thank you for contacting HalderTechLabs. Our Bogura team will review your submission and respond within 2 business days.',
-      bn: 'HalderTechLabs-এ যোগাযোগ করার জন্য ধন্যবাদ। আমাদের বগুড়া টিম আপনার বার্তাটি পর্যালোচনা করে ২ কর্মদিবসের মধ্যে যোগাযোগ করবে।',
+      en: 'Your message has been delivered to helloitshaldertechlabs@gmail.com. Our Bogura team will review your submission and respond within 2 business days.',
+      bn: 'আপনার বার্তাটি সরাসরি helloitshaldertechlabs@gmail.com ঠিকানায় পাঠানো হয়েছে। আমাদের বগুড়া টিম পর্যালোচনা করে ২ কর্মদিবসের মধ্যে যোগাযোগ করবে।',
     },
     sendAnother: { en: 'Send Another Message', bn: 'নতুন বার্তা পাঠান' },
   },

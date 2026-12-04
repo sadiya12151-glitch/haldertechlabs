@@ -9,19 +9,23 @@ export const StudioVideoPlayer: React.FC = () => {
     <div className="relative w-full h-full flex items-center justify-center">
       {/* Subtle ambient violet halo behind the video stage */}
       <div
-        className="pointer-events-none absolute -inset-4 rounded-3xl opacity-70 blur-2xl"
+        className="pointer-events-none absolute -inset-5 rounded-3xl opacity-75 blur-2xl"
         style={{
           background:
-            'radial-gradient(circle at 50% 50%, rgba(147, 51, 234, 0.22), rgba(109, 40, 217, 0.06) 55%, transparent 75%)',
+            'radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.24), rgba(109, 40, 217, 0.07) 55%, transparent 75%)',
         }}
         aria-hidden="true"
       />
 
       {/* Outer precision bezel: r_outer = 20px, padding = 6px -> r_inner = 14px */}
-      <div className="relative w-full h-full rounded-[20px] border border-white/[0.12] bg-[#0B0B12]/90 p-1.5 shadow-[0_30px_90px_-25px_rgba(0,0,0,0.9)]">
-        {/* Top precision hairline sheen */}
+      <div className="relative w-full h-full rounded-[20px] border border-white/[0.14] bg-gradient-to-b from-[#131320]/95 to-[#08080E]/95 p-1.5 shadow-[0_32px_100px_-24px_rgba(0,0,0,0.95)]">
+        {/* Top and bottom precision hairline sheen */}
         <div
-          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/50 to-transparent"
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/60 to-transparent"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-x-16 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9333EA]/35 to-transparent"
           aria-hidden="true"
         />
 

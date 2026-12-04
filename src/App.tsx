@@ -8,6 +8,7 @@ import {
   Copy,
   Globe,
   Handshake,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -41,13 +42,16 @@ export default function App() {
   const [portraitError, setPortraitError] = useState(false);
   const [aboutPhotoErrors, setAboutPhotoErrors] = useState<Record<string, boolean>>({});
   const [copiedAddress, setCopiedAddress] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fallbackGmailUrl, setFallbackGmailUrl] = useState<string | null>(null);
   const [submittedInquiry, setSubmittedInquiry] = useState<{
     name: string;
     email: string;
     phone: string;
     topicLabel: string;
     detailLabel: string;
+    gmailComposeUrl: string;
   } | null>(null);
 
   const isCareerInquiry = topic === 'job' || topic === 'internship';
@@ -56,12 +60,46 @@ export default function App() {
     document.documentElement.lang = language === 'bn' ? 'bn' : 'en';
   }, [language]);
 
-  const handleContactSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const buildGmailComposeUrl = (params: {
+    senderName: string;
+    senderEmail: string;
+    senderPhone: string;
+    topicLabel: string;
+    detailLabel: string;
+    portfolio: string;
+    bodyMessage: string;
+  }) => {
+    const subject = `HalderTechLabs Inquiry: ${params.topicLabel} — ${params.senderName}`;
+    const body = [
+      `Name: ${params.senderName}`,
+      `Email: ${params.senderEmail}`,
+      `Phone / WhatsApp: ${params.senderPhone}`,
+      `Inquiry Type: ${params.topicLabel}`,
+      params.detailLabel ? `Details: ${params.detailLabel}` : '',
+      params.portfolio ? `Portfolio: ${params.portfolio}` : '',
+      '',
+      'Message:',
+      params.bodyMessage,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+      'helloitshaldertechlabs@gmail.com'
+    )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
+  const handleContactSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
+
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     const trimmedPhone = phone.trim();
+    const trimmedPortfolio = portfolioUrl.trim();
     const trimmedMessage = message.trim();
+
+    setFallbackGmailUrl(null);
 
     if (trimmedName.length < 2) {
       setFormError(
@@ -91,6 +129,22 @@ export default function App() {
       return;
     }
 
+    if (trimmedPortfolio) {
+      try {
+        const parsed = new URL(trimmedPortfolio);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          throw new Error('Invalid scheme');
+        }
+      } catch {
+        setFormError(
+          language === 'en'
+            ? 'Please enter a valid http:// or https:// portfolio link.'
+            : 'অনুগ্রহ করে সঠিক http:// বা https:// পোর্টফোলিও লিংক দিন।'
+        );
+        return;
+      }
+    }
+
     if (trimmedMessage.length < 10) {
       setFormError(
         language === 'en'
@@ -101,22 +155,126 @@ export default function App() {
     }
 
     setFormError(null);
+    setIsSubmitting(true);
+
     const topicObj = STUDIO_COPY.contactForm.topics.find((item) => item.value === topic);
     const roleObj = STUDIO_COPY.contactForm.roles.find((item) => item.value === role);
     const expObj = STUDIO_COPY.contactForm.experienceLevels.find((item) => item.value === experience);
     const scopeObj = STUDIO_COPY.contactForm.scopes.find((item) => item.value === scope);
 
+    const topicLabel = topicObj ? topicObj[language] : topic;
     const detailLabel = isCareerInquiry
       ? `${roleObj ? roleObj[language] : role} · ${expObj ? expObj[language] : experience}`
       : `${scopeObj ? scopeObj[language] : scope}`;
 
-    setSubmittedInquiry({
-      name: trimmedName,
-      email: trimmedEmail,
-      phone: trimmedPhone,
-      topicLabel: topicObj ? topicObj[language] : topic,
+    const gmailComposeUrl = buildGmailComposeUrl({
+      senderName: trimmedName,
+      senderEmail: trimmedEmail,
+      senderPhone: trimmedPhone,
+      topicLabel,
       detailLabel,
+      portfolio: trimmedPortfolio,
+      bodyMessage: trimmedMessage,
     });
+
+    let delivered = false;
+
+    try {
+      const apiResponse = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          phone: trimmedPhone,
+          topicLabel,
+          detailLabel,
+          portfolioUrl: trimmedPortfolio,
+          message: trimmedMessage,
+        }),
+      });
+
+      if (apiResponse.status === 400) {
+        const errData = (await apiResponse.json().catch(() => ({}))) as { error?: string };
+        setFormError(
+          errData.error ||
+            (language === 'en'
+              ? 'Please check your entered information and try again.'
+              : 'অনুগ্রহ করে আপনার তথ্যগুলো যাচাই করে আবার চেষ্টা করুন।')
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (apiResponse.ok) {
+        const apiData = (await apiResponse.json().catch(() => ({}))) as { ok?: boolean };
+        if (apiData.ok) {
+          delivered = true;
+        }
+      }
+    } catch {
+      // Proceed to client relay when backend endpoint is unavailable
+    }
+
+    if (!delivered) {
+      try {
+        const relayResponse = await fetch(
+          'https://formsubmit.co/ajax/helloitshaldertechlabs@gmail.com',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              name: trimmedName,
+              email: trimmedEmail,
+              phone: trimmedPhone,
+              inquiry_type: topicLabel,
+              details: detailLabel,
+              portfolio: trimmedPortfolio || 'Not provided',
+              message: trimmedMessage,
+              _subject: `HalderTechLabs Inquiry: ${topicLabel} — ${trimmedName}`,
+              _replyto: trimmedEmail,
+              _template: 'table',
+              _captcha: 'false',
+            }),
+          }
+        );
+
+        const relayData = (await relayResponse.json().catch(() => ({}))) as {
+          success?: boolean | string;
+          message?: string;
+        };
+
+        if (relayResponse.ok && (relayData.success === true || relayData.success === 'true')) {
+          delivered = true;
+        }
+      } catch {
+        delivered = false;
+      }
+    }
+
+    setIsSubmitting(false);
+
+    if (delivered) {
+      setSubmittedInquiry({
+        name: trimmedName,
+        email: trimmedEmail,
+        phone: trimmedPhone,
+        topicLabel,
+        detailLabel,
+        gmailComposeUrl,
+      });
+      return;
+    }
+
+    setFallbackGmailUrl(gmailComposeUrl);
+    setFormError(
+      language === 'en'
+        ? 'Automatic delivery could not connect right now. Click the Gmail button below to send your message directly to helloitshaldertechlabs@gmail.com.'
+        : 'স্বয়ংক্রিয়ভাবে বার্তা পাঠানো যায়নি। নিচের জিমেইল বাটনে ক্লিক করে সরাসরি helloitshaldertechlabs@gmail.com ঠিকানায় বার্তা পাঠান।'
+    );
   };
 
   const resetForm = () => {
@@ -126,6 +284,7 @@ export default function App() {
     setPortfolioUrl('');
     setMessage('');
     setFormError(null);
+    setFallbackGmailUrl(null);
     setSubmittedInquiry(null);
   };
 
@@ -153,16 +312,20 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-[#040407] text-[#F4F4F7]">
+      <div className="relative min-h-screen bg-[#030306] text-[#F4F4F7]">
         <AmbientBackdrop />
 
         {/* Top Bar Contract: Strictly 3 zones separated by gap-8 */}
-        <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#050508]/75 backdrop-blur-xl">
+        <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#040408]/80 backdrop-blur-2xl">
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/25 to-transparent"
+            aria-hidden="true"
+          />
           <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-6">
             {/* Zone 1: Brand mark + Single-line brand wordmark */}
             <a
               href="#top"
-              className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white hover:text-[#C084FC] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A855F7]"
+              className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white hover:text-[#D8B4FE] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A855F7]"
             >
               <BrandMark className="w-7 h-7 shrink-0" />
               <span>{STUDIO_COPY.brandName}</span>
@@ -203,7 +366,7 @@ export default function App() {
             <div className="flex items-center shrink-0">
               <a
                 href="#contact"
-                className="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(147,51,234,0.55)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                className="relative inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-lg border border-[#C084FC]/30 bg-gradient-to-b from-[#A855F7] to-[#7E22CE] hover:from-[#9333EA] hover:to-[#6B21A8] text-sm font-semibold text-white shadow-[0_10px_28px_-6px_rgba(147,51,234,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
               >
                 {STUDIO_COPY.nav.cta[language]}
               </a>
@@ -274,7 +437,7 @@ export default function App() {
                   className="lg:col-span-6 flex flex-col justify-center space-y-6"
                 >
                   <h1
-                    className="font-display font-bold tracking-[-0.025em] text-white leading-[1.1] [text-wrap:balance]"
+                    className="font-display font-bold tracking-[-0.025em] leading-[1.18] pb-1 bg-gradient-to-b from-white via-[#F5F3FF] to-[#D8B4FE]/90 bg-clip-text text-transparent [text-wrap:balance]"
                     style={{ fontSize: 'clamp(2.25rem, 3.85vw, 3.6rem)' }}
                   >
                     {STUDIO_COPY.hero.headline[language]}
@@ -287,7 +450,7 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-4 pt-2">
                     <a
                       href="#impact"
-                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-sm font-semibold text-white shadow-[0_12px_32px_-8px_rgba(147,51,234,0.6)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#C084FC]/30 bg-gradient-to-b from-[#A855F7] to-[#7E22CE] hover:from-[#9333EA] hover:to-[#6B21A8] text-sm font-semibold text-white shadow-[0_14px_36px_-8px_rgba(147,51,234,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
                     >
                       <span>{STUDIO_COPY.hero.primaryCta[language]}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -295,7 +458,7 @@ export default function App() {
 
                     <a
                       href="#contact"
-                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/25 text-sm font-semibold text-slate-100 transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] hover:border-[#C084FC]/45 text-sm font-semibold text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
                     >
                       <span>{STUDIO_COPY.hero.secondaryCta[language]}</span>
                     </a>
@@ -313,33 +476,42 @@ export default function App() {
               </div>
 
               {/* Full-width 4-Column Studio Snapshot Row below the hero split */}
-              <div className="mt-16 grid grid-cols-2 lg:grid-cols-4 rounded-2xl border border-white/[0.08] divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] bg-[#0B0B13]/65 backdrop-blur-md">
-                {STUDIO_COPY.hero.snapshot.map((stat, idx) => (
-                  <div key={idx} className="py-6 px-5 lg:px-7">
-                    <div className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white tabular-nums">
-                      {stat.value}
+              <div className="relative mt-16 overflow-hidden rounded-2xl border border-white/[0.11] bg-gradient-to-b from-[#12121D]/85 to-[#090910]/90 backdrop-blur-xl shadow-[0_24px_70px_-28px_rgba(0,0,0,0.9)]">
+                <div
+                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/45 to-transparent"
+                  aria-hidden="true"
+                />
+                <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+                  {STUDIO_COPY.hero.snapshot.map((stat, idx) => (
+                    <div
+                      key={idx}
+                      className="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-white/[0.02]"
+                    >
+                      <div className="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-[#D8B4FE] bg-clip-text text-transparent tabular-nums">
+                        {stat.value}
+                      </div>
+                      <div className="mt-1.5 text-xs sm:text-sm text-slate-400">
+                        {stat.label[language]}
+                      </div>
                     </div>
-                    <div className="mt-1.5 text-xs sm:text-sm text-slate-400">
-                      {stat.label[language]}
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           </section>
 
           {/* Global Impact & Commitment to Bangladesh */}
-          <section id="impact" className="relative border-t border-white/[0.08] bg-[#08080F]/60 backdrop-blur-sm">
+          <section id="impact" className="relative border-t border-white/[0.08] bg-[#07070D]/70 backdrop-blur-sm">
             {/* Top subtle violet hairline accent */}
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/35 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
               aria-hidden="true"
             />
 
             <div className="mx-auto max-w-[1200px] px-6 py-20 lg:py-28 space-y-12">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                 <div className="lg:col-span-7 space-y-4">
-                  <p className="text-xs font-semibold tracking-wide text-[#C084FC]">
+                  <p className="text-xs font-semibold tracking-wide text-[#D8B4FE]">
                     {STUDIO_COPY.impactSection.kicker[language]}
                   </p>
                   <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
@@ -365,15 +537,21 @@ export default function App() {
                       delay: index * 0.06,
                       ease: EASE_OUT_EXPO,
                     }}
-                    className="group relative rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#13131E] to-[#0C0C14] p-7 sm:p-8 space-y-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A855F7]/45"
+                    className="group relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.09),transparent_55%),linear-gradient(180deg,#141422_0%,#0B0B13_100%)] p-7 sm:p-8 space-y-4 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C084FC]/45"
                   >
                     <div
-                      className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-[#C084FC]/60 to-transparent transition-colors"
+                      className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 group-hover:via-[#E9D5FF]/70 to-transparent transition-colors"
                       aria-hidden="true"
                     />
-                    <span className="block font-mono text-xs font-medium text-[#C084FC] tabular-nums">
-                      {pillar.number}.
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-xs font-semibold text-[#D8B4FE] tabular-nums">
+                        {pillar.number}.
+                      </span>
+                      <span
+                        className="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent"
+                        aria-hidden="true"
+                      />
+                    </div>
                     <h3 className="font-display text-xl font-bold tracking-tight text-white">
                       {pillar.title[language]}
                     </h3>
@@ -415,14 +593,14 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => document.getElementById('contact-name')?.focus()}
-                      className="group relative z-20 mb-3 sm:mb-0 sm:absolute sm:top-16 sm:right-2 sm:left-10 text-left rounded-2xl border border-[#A855F7]/50 bg-[#12121F]/95 px-4 py-3 shadow-[0_16px_44px_-12px_rgba(147,51,234,0.45)] backdrop-blur-md transition-all duration-150 hover:border-[#C084FC]/75 hover:bg-[#161628] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                      className="group relative z-20 mb-3 sm:mb-0 sm:absolute sm:top-16 sm:right-2 sm:left-10 text-left rounded-2xl border border-[#C084FC]/50 bg-gradient-to-b from-[#171728]/95 to-[#10101C]/95 px-4 py-3 shadow-[0_18px_48px_-12px_rgba(147,51,234,0.5),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md transition-all duration-150 hover:border-[#E9D5FF]/70 hover:from-[#1B1B30] hover:to-[#131322] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
                     >
                       <span className="block font-display text-sm sm:text-base font-bold text-white">
                         {language === 'en'
                           ? '“Share your information right here!”'
                           : '“আপনার তথ্য এখানে দিন!”'}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-[#C084FC] group-hover:text-white transition-colors">
+                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-[#D8B4FE] group-hover:text-white transition-colors">
                         <span>
                           {language === 'en'
                             ? 'Apply for a job or start a partnership'
@@ -437,10 +615,10 @@ export default function App() {
                         aria-hidden="true"
                         className="hidden sm:block absolute -bottom-[17px] left-14 w-8 h-[18px]"
                       >
-                        <path d="M1 0L16 16L31 0" fill="#12121F" />
+                        <path d="M1 0L16 16L31 0" fill="#10101C" />
                         <path
                           d="M1 0L16 16L31 0"
-                          stroke="#A855F7"
+                          stroke="#C084FC"
                           strokeOpacity="0.55"
                           strokeWidth="1.5"
                           strokeLinejoin="round"
@@ -483,9 +661,11 @@ export default function App() {
                     )}
                   </div>
 
-                  <div className="pt-2 border-t border-white/[0.08] space-y-3 text-sm text-slate-400">
-                    <div className="flex items-center gap-3 pt-2">
-                      <MapPin className="w-4 h-4 text-[#C084FC] shrink-0" />
+                  <div className="pt-4 border-t border-white/[0.08] space-y-2.5 text-sm text-slate-300">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                        <MapPin className="w-4 h-4" />
+                      </span>
                       <span>
                         {language === 'en'
                           ? 'Bogura, Bangladesh — Serving Players Worldwide'
@@ -493,7 +673,9 @@ export default function App() {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Globe className="w-4 h-4 text-[#C084FC] shrink-0" />
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                        <Globe className="w-4 h-4" />
+                      </span>
                       <span>
                         {language === 'en'
                           ? 'Export-Focused Interactive Entertainment Studio'
@@ -501,10 +683,12 @@ export default function App() {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Mail className="w-4 h-4 text-[#C084FC] shrink-0" />
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                        <Mail className="w-4 h-4" />
+                      </span>
                       <a
                         href="mailto:helloitshaldertechlabs@gmail.com"
-                        className="text-slate-200 hover:text-[#C084FC] transition-colors"
+                        className="text-slate-100 hover:text-[#D8B4FE] transition-colors font-medium"
                       >
                         helloitshaldertechlabs@gmail.com
                       </a>
@@ -513,9 +697,9 @@ export default function App() {
                 </div>
 
                 {/* Right: Validated Contact Form with Tactile Job & Partnership Selector */}
-                <div className="relative lg:col-span-7 rounded-2xl border border-white/[0.1] bg-gradient-to-b from-[#12121D] to-[#0A0A11] p-6 sm:p-8 shadow-[0_24px_70px_-25px_rgba(0,0,0,0.85)]">
+                <div className="relative overflow-hidden lg:col-span-7 rounded-2xl border border-white/[0.12] bg-[radial-gradient(ellipse_at_top,rgba(147,51,234,0.1),transparent_55%),linear-gradient(180deg,#131320_0%,#090910_100%)] p-6 sm:p-8 shadow-[0_30px_90px_-28px_rgba(0,0,0,0.92)]">
                   <div
-                    className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/45 to-transparent"
+                    className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/55 to-transparent"
                     aria-hidden="true"
                   />
 
@@ -551,13 +735,24 @@ export default function App() {
                           <span className="text-slate-200">{submittedInquiry.detailLabel}</span>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={resetForm}
-                        className="min-h-[40px] px-4 py-2 rounded-lg border border-white/15 text-sm font-medium text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-                      >
-                        {STUDIO_COPY.contactForm.sendAnother[language]}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={resetForm}
+                          className="min-h-[40px] px-4 py-2 rounded-lg border border-white/15 text-sm font-medium text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                        >
+                          {STUDIO_COPY.contactForm.sendAnother[language]}
+                        </button>
+                        <a
+                          href={submittedInquiry.gmailComposeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/12 text-xs font-medium text-[#E9D5FF] hover:bg-[#9333EA]/25 transition-colors"
+                        >
+                          <Mail className="w-3.5 h-3.5 shrink-0" />
+                          <span>{STUDIO_COPY.contactForm.openGmailLabel[language]}</span>
+                        </a>
+                      </div>
                     </div>
                   ) : (
                     <form onSubmit={handleContactSubmit} noValidate className="space-y-5">
@@ -571,7 +766,20 @@ export default function App() {
                           className="flex items-start gap-2.5 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3.5 text-sm text-rose-200"
                         >
                           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                          <span>{formError}</span>
+                          <div className="space-y-2.5">
+                            <p>{formError}</p>
+                            {fallbackGmailUrl && (
+                              <a
+                                href={fallbackGmailUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-xs font-semibold text-white transition-colors"
+                              >
+                                <Mail className="w-3.5 h-3.5 shrink-0" />
+                                <span>{STUDIO_COPY.contactForm.openGmailLabel[language]}</span>
+                              </a>
+                            )}
+                          </div>
                         </div>
                       )}
 
@@ -787,13 +995,30 @@ export default function App() {
                         />
                       </div>
 
-                      <button
-                        type="submit"
-                        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,51,234,0.55)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
-                      >
-                        <span>{STUDIO_COPY.contactForm.submitBtn[language]}</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <button
+                          type="submit"
+                          disabled={isSubmitting}
+                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] disabled:opacity-65 disabled:cursor-not-allowed text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,51,234,0.55)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>{STUDIO_COPY.contactForm.submittingBtn[language]}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>{STUDIO_COPY.contactForm.submitBtn[language]}</span>
+                              <ArrowRight className="w-4 h-4" />
+                            </>
+                          )}
+                        </button>
+
+                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                          <Mail className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
+                          <span>{STUDIO_COPY.contactForm.directTargetNote[language]}</span>
+                        </span>
+                      </div>
                     </form>
                   )}
                 </div>
@@ -802,16 +1027,16 @@ export default function App() {
           </section>
 
           {/* About Us — Leadership & Direct Contact Section */}
-          <section id="about" className="relative border-t border-white/[0.08] bg-[#08080F]/60 backdrop-blur-sm">
+          <section id="about" className="relative border-t border-white/[0.08] bg-[#07070D]/70 backdrop-blur-sm">
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/35 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
               aria-hidden="true"
             />
 
-            <div className="mx-auto max-w-[1200px] px-6 py-16 lg:py-20 space-y-10">
+            <div className="mx-auto max-w-[1200px] px-6 py-16 lg:py-22 space-y-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                 <div className="lg:col-span-7 space-y-3">
-                  <p className="text-xs font-semibold tracking-wide text-[#C084FC]">
+                  <p className="text-xs font-semibold tracking-wide text-[#D8B4FE]">
                     {STUDIO_COPY.aboutSection.kicker[language]}
                   </p>
                   <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
@@ -825,7 +1050,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="mx-auto max-w-[820px] grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="mx-auto max-w-[800px] grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {STUDIO_COPY.aboutSection.members.map((member, index) => (
                   <motion.div
                     key={member.id}
@@ -837,114 +1062,124 @@ export default function App() {
                       delay: index * 0.08,
                       ease: EASE_OUT_EXPO,
                     }}
-                    className="group relative rounded-[20px] border border-white/[0.12] bg-[#0B0B13]/90 p-1.5 shadow-[0_24px_70px_-25px_rgba(0,0,0,0.95)] transition-all duration-300 hover:border-[#C084FC]/50"
+                    className="group relative overflow-hidden rounded-2xl border border-white/[0.13] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.14),transparent_58%),linear-gradient(180deg,#151524_0%,#090910_100%)] p-4 sm:p-5 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C084FC]/55 hover:shadow-[0_32px_90px_-24px_rgba(147,51,234,0.36)]"
                   >
                     <div
-                      className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/55 to-transparent"
+                      className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/65 to-transparent"
+                      aria-hidden="true"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-x-14 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9333EA]/35 to-transparent"
                       aria-hidden="true"
                     />
 
-                    <div className="relative h-full rounded-[14px] border border-white/[0.06] bg-gradient-to-b from-[#151523] via-[#10101A] to-[#08080E] p-4 sm:p-5">
-                      {member.photo && !aboutPhotoErrors[member.id] ? (
-                        <div className="relative mb-4 h-72 sm:h-80 w-full overflow-hidden rounded-[10px] border border-white/[0.1] bg-[#06060A] shadow-[0_14px_36px_-18px_rgba(147,51,234,0.45)]">
-                          <div
-                            className="pointer-events-none absolute inset-x-6 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
-                            aria-hidden="true"
-                          />
-                          <img
-                            src={member.photo}
-                            alt={member.name[language]}
-                            referrerPolicy="no-referrer"
-                            onError={() =>
-                              setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
-                            }
-                            className="h-full w-full object-cover object-[50%_42%] transition-transform duration-500 group-hover:scale-[1.02]"
-                          />
-                          <div
-                            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#08080E]/55 to-transparent"
-                            aria-hidden="true"
-                          />
-                        </div>
-                      ) : (
-                        <div className="mb-4 flex h-72 sm:h-80 w-full items-center justify-center rounded-[10px] border border-white/10 bg-[#06060A] text-[#C084FC]">
-                          <User className="w-10 h-10" />
-                        </div>
-                      )}
+                    {/* Studio Gallery Portrait Frame */}
+                    {member.photo && !aboutPhotoErrors[member.id] ? (
+                      <div className="relative mb-4 h-72 sm:h-80 w-full overflow-hidden rounded-xl border border-white/[0.12] bg-[#050509] shadow-[0_18px_45px_-18px_rgba(147,51,234,0.5)]">
+                        <div
+                          className="pointer-events-none absolute inset-x-8 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
+                          aria-hidden="true"
+                        />
+                        <img
+                          src={member.photo}
+                          alt={member.name[language]}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
+                          }
+                          className="h-full w-full object-cover object-[50%_42%] contrast-[1.03] saturate-[1.04] transition-transform duration-500 group-hover:scale-[1.025]"
+                        />
+                        <div
+                          className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/10"
+                          aria-hidden="true"
+                        />
+                        <div
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090910]/90 via-[#090910]/30 to-transparent"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    ) : (
+                      <div className="mb-4 flex h-72 sm:h-80 w-full items-center justify-center rounded-xl border border-white/10 bg-[#050509] text-[#C084FC]">
+                        <User className="w-10 h-10" />
+                      </div>
+                    )}
 
-                      {/* Executive Role & Identity Header */}
-                      <div className="pb-3.5 border-b border-white/[0.08]">
-                        <div className="flex items-center gap-2.5">
-                          <BrandMark className="w-3.5 h-3.5 shrink-0" />
-                          <p className="font-display text-[11px] font-semibold tracking-[0.12em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent">
+                    {/* Executive Role & Identity Header */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <BrandMark className="w-3.5 h-3.5 shrink-0" />
+                        <p className="font-display text-[11px] font-semibold tracking-[0.12em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent truncate">
+                          {member.role[language]}
+                        </p>
+                        <span
+                          className="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent"
+                          aria-hidden="true"
+                        />
+                        <span className="font-mono text-[10px] font-medium text-slate-500 tabular-nums shrink-0">
+                          0{index + 1}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight leading-[1.2] bg-gradient-to-r from-white via-[#F5E8FF] to-[#E9D5FF] bg-clip-text text-transparent">
+                        {member.name[language]}
+                      </h3>
+                    </div>
+
+                    {/* Architectural Hairline-Divided Executive Details */}
+                    <dl className="mt-4 border-t border-white/[0.08] divide-y divide-white/[0.08] text-xs sm:text-sm">
+                      <div className="grid grid-cols-2 divide-x divide-white/[0.08]">
+                        <div className="py-2.5 pr-3">
+                          <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                            {STUDIO_COPY.aboutSection.labels.role[language]}
+                          </dt>
+                          <dd className="mt-0.5 font-display text-xs font-semibold text-slate-100 truncate">
                             {member.role[language]}
-                          </p>
-                          <span
-                            className="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent"
-                            aria-hidden="true"
-                          />
+                          </dd>
                         </div>
-                        <h3 className="mt-1.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
-                          {member.name[language]}
-                        </h3>
+
+                        <div className="py-2.5 pl-3">
+                          <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                            {STUDIO_COPY.aboutSection.labels.age[language]}
+                          </dt>
+                          <dd className="mt-0.5 font-display text-xs sm:text-sm font-semibold text-white tabular-nums">
+                            {member.age[language]}
+                          </dd>
+                        </div>
                       </div>
 
-                      {/* Structured Executive Details */}
-                      <dl className="mt-3.5 space-y-2 text-xs sm:text-sm">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2">
-                            <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                              {STUDIO_COPY.aboutSection.labels.role[language]}
-                            </dt>
-                            <dd className="mt-0.5 font-display text-xs font-semibold bg-gradient-to-r from-white via-[#F3E8FF] to-[#D8B4FE] bg-clip-text text-transparent truncate">
-                              {member.role[language]}
-                            </dd>
-                          </div>
+                      <a
+                        href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
+                        className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-white/[0.025] -mx-2 px-2 rounded-lg"
+                      >
+                        <dt className="inline-flex items-center gap-2.5 text-slate-300">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/30 bg-[#9333EA]/14 text-[#D8B4FE]">
+                            <Phone className="w-3 h-3" />
+                          </span>
+                          <span className="text-xs font-medium text-slate-400">
+                            {STUDIO_COPY.aboutSection.labels.mobile[language]}
+                          </span>
+                        </dt>
+                        <dd className="font-mono text-xs sm:text-sm font-medium text-white tabular-nums">
+                          {member.mobile}
+                        </dd>
+                      </a>
 
-                          <div className="rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2">
-                            <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                              {STUDIO_COPY.aboutSection.labels.age[language]}
-                            </dt>
-                            <dd className="mt-0.5 font-display text-xs sm:text-sm font-semibold text-white tabular-nums">
-                              {member.age[language]}
-                            </dd>
-                          </div>
-                        </div>
-
-                        <a
-                          href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
-                        >
-                          <dt className="inline-flex items-center gap-2.5 text-slate-300">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
-                              <Phone className="w-3 h-3" />
-                            </span>
-                            <span className="text-xs font-medium text-slate-400">
-                              {STUDIO_COPY.aboutSection.labels.mobile[language]}
-                            </span>
-                          </dt>
-                          <dd className="font-mono text-xs sm:text-sm font-medium text-white tabular-nums">
-                            {member.mobile}
-                          </dd>
-                        </a>
-
-                        <a
-                          href={`mailto:${member.gmail}`}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
-                        >
-                          <dt className="inline-flex items-center gap-2.5 text-slate-300 shrink-0">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
-                              <Mail className="w-3 h-3" />
-                            </span>
-                            <span className="text-xs font-medium text-slate-400">
-                              {STUDIO_COPY.aboutSection.labels.gmail[language]}
-                            </span>
-                          </dt>
-                          <dd className="text-xs font-medium text-slate-100 break-all text-right">
-                            {member.gmail}
-                          </dd>
-                        </a>
-                      </dl>
-                    </div>
+                      <a
+                        href={`mailto:${member.gmail}`}
+                        className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-white/[0.025] -mx-2 px-2 rounded-lg"
+                      >
+                        <dt className="inline-flex items-center gap-2.5 text-slate-300 shrink-0">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/30 bg-[#9333EA]/14 text-[#D8B4FE]">
+                            <Mail className="w-3 h-3" />
+                          </span>
+                          <span className="text-xs font-medium text-slate-400">
+                            {STUDIO_COPY.aboutSection.labels.gmail[language]}
+                          </span>
+                        </dt>
+                        <dd className="text-xs font-medium text-slate-100 break-all text-right">
+                          {member.gmail}
+                        </dd>
+                      </a>
+                    </dl>
                   </motion.div>
                 ))}
               </div>

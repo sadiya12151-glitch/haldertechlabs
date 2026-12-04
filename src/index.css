@@ -9,8 +9,10 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5.25rem;
+    color-scheme: dark;
     font-family: var(--font-sans);
-    background-color: #07070b;
+    background-color: #030306;
     color: #f4f4f7;
   }
 

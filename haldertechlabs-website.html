@@ -38,8 +38,10 @@
     <style>
       html {
         scroll-behavior: smooth;
+        scroll-padding-top: 5.25rem;
+        color-scheme: dark;
         font-family: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
-        background-color: #07070b;
+        background-color: #030306;
         color: #f4f4f7;
       }
 
@@ -80,11 +82,11 @@
       }
     </style>
   </head>
-  <body class="bg-[#040407] text-[#F4F4F7] antialiased selection:bg-[#9333EA]/30 selection:text-white">
-    <div class="relative min-h-screen bg-[#040407] text-[#F4F4F7]">
+  <body class="bg-[#030306] text-[#F4F4F7] antialiased selection:bg-[#9333EA]/30 selection:text-white">
+    <div class="relative min-h-screen bg-[#030306] text-[#F4F4F7]">
       <!-- Ambient Studio Backdrop -->
       <div
-        class="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#040407]"
+        class="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#030306]"
         aria-hidden="true"
       >
         <!-- Primary Studio Overhead Spotlight & Volumetric Depth -->
@@ -92,20 +94,20 @@
           class="absolute inset-0"
           style="
             background:
-              radial-gradient(ellipse 80% 50% at 50% -10%, rgba(147, 51, 234, 0.22), transparent 65%),
-              radial-gradient(ellipse 55% 45% at 85% 22%, rgba(168, 85, 247, 0.14), transparent 70%),
-              radial-gradient(ellipse 50% 45% at 12% 58%, rgba(88, 28, 135, 0.14), transparent 70%),
-              radial-gradient(ellipse 60% 50% at 80% 88%, rgba(109, 40, 217, 0.12), transparent 70%);
+              radial-gradient(ellipse 85% 52% at 50% -12%, rgba(147, 51, 234, 0.24), transparent 65%),
+              radial-gradient(ellipse 58% 45% at 84% 20%, rgba(168, 85, 247, 0.16), transparent 70%),
+              radial-gradient(ellipse 50% 45% at 10% 56%, rgba(88, 28, 135, 0.16), transparent 70%),
+              radial-gradient(ellipse 65% 50% at 76% 88%, rgba(109, 40, 217, 0.14), transparent 70%);
           "
         ></div>
 
         <!-- Precision Architectural Grid with Smooth Radial Vignette Mask -->
         <div
-          class="absolute inset-0 opacity-[0.22]"
+          class="absolute inset-0 opacity-[0.24]"
           style="
             background-image:
-              linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-              linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+              linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
             background-size: 72px 72px;
             mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, black 20%, transparent 95%);
             -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, black 20%, transparent 95%);
@@ -116,14 +118,14 @@
         <svg
           viewBox="0 0 1440 900"
           fill="none"
-          class="absolute inset-x-0 top-0 w-full h-auto opacity-35"
+          class="absolute inset-x-0 top-0 w-full h-auto opacity-40"
           preserveAspectRatio="xMidYMin slice"
         >
           <defs>
             <radialGradient id="ringFade" cx="72%" cy="28%" r="55%">
-              <stop offset="0%" stop-color="#C084FC" stop-opacity="0.24" />
-              <stop offset="65%" stop-color="#9333EA" stop-opacity="0.06" />
-              <stop offset="100%" stop-color="#040407" stop-opacity="0" />
+              <stop offset="0%" stop-color="#D8B4FE" stop-opacity="0.26" />
+              <stop offset="65%" stop-color="#9333EA" stop-opacity="0.07" />
+              <stop offset="100%" stop-color="#030306" stop-opacity="0" />
             </radialGradient>
           </defs>
           <circle cx="1040" cy="260" r="240" stroke="url(#ringFade)" stroke-width="1" />
@@ -133,12 +135,12 @@
 
         <!-- Subtle Diagonal Light Beam -->
         <div
-          class="absolute -top-40 left-1/2 -translate-x-1/2 w-[1100px] h-[520px] rotate-[-8deg] opacity-30 blur-3xl"
+          class="absolute -top-44 left-1/2 -translate-x-1/2 w-[1140px] h-[540px] rotate-[-8deg] opacity-35 blur-3xl"
           style="
             background: linear-gradient(
               180deg,
-              rgba(192, 132, 252, 0.22) 0%,
-              rgba(109, 40, 217, 0.06) 55%,
+              rgba(216, 180, 254, 0.22) 0%,
+              rgba(109, 40, 217, 0.07) 55%,
               transparent 100%
             );
           "
@@ -159,12 +161,16 @@
       </div>
 
       <!-- Top Bar Contract: Strictly 3 zones separated by gap-8 -->
-      <header class="sticky top-0 z-40 border-b border-white/[0.08] bg-[#050508]/75 backdrop-blur-xl">
+      <header class="sticky top-0 z-40 border-b border-white/[0.08] bg-[#040408]/80 backdrop-blur-2xl">
+        <div
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/25 to-transparent"
+          aria-hidden="true"
+        ></div>
         <div class="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-6">
           <!-- Zone 1: Brand mark + Single-line brand wordmark -->
           <a
             href="#top"
-            class="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white hover:text-[#C084FC] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A855F7]"
+            class="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white hover:text-[#D8B4FE] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A855F7]"
           >
             <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 shrink-0" aria-hidden="true">
               <path d="M32 6C37.5 11.5 40 17.5 32 27C24 17.5 26.5 11.5 32 6Z" fill="#F3E8FF" />
@@ -215,7 +221,7 @@
             <a
               href="#contact"
               data-i18n="nav.cta"
-              class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(147,51,234,0.55)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+              class="relative inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-lg border border-[#C084FC]/30 bg-gradient-to-b from-[#A855F7] to-[#7E22CE] hover:from-[#9333EA] hover:to-[#6B21A8] text-sm font-semibold text-white shadow-[0_10px_28px_-6px_rgba(147,51,234,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
             >
               Contact Us
             </a>
@@ -263,7 +269,7 @@
               <div class="lg:col-span-6 flex flex-col justify-center space-y-6 animate-hero-left">
                 <h1
                   data-i18n="hero.headline"
-                  class="font-display font-bold tracking-[-0.025em] text-white leading-[1.1] [text-wrap:balance]"
+                  class="font-display font-bold tracking-[-0.025em] leading-[1.18] pb-1 bg-gradient-to-b from-white via-[#F5F3FF] to-[#D8B4FE]/90 bg-clip-text text-transparent [text-wrap:balance]"
                   style="font-size: clamp(2.25rem, 3.85vw, 3.6rem);"
                 >
                   Crafting World-Class Gaming Experiences from Bangladesh to the Globe.
@@ -279,7 +285,7 @@
                 <div class="flex flex-wrap items-center gap-4 pt-2">
                   <a
                     href="#impact"
-                    class="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-sm font-semibold text-white shadow-[0_12px_32px_-8px_rgba(147,51,234,0.6)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                    class="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#C084FC]/30 bg-gradient-to-b from-[#A855F7] to-[#7E22CE] hover:from-[#9333EA] hover:to-[#6B21A8] text-sm font-semibold text-white shadow-[0_14px_36px_-8px_rgba(147,51,234,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
                   >
                     <span data-i18n="hero.primaryCta">Our Global Impact</span>
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -290,7 +296,7 @@
 
                   <a
                     href="#contact"
-                    class="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/25 text-sm font-semibold text-slate-100 transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                    class="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] hover:border-[#C084FC]/45 text-sm font-semibold text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
                   >
                     <span data-i18n="hero.secondaryCta">Contact Us</span>
                   </a>
@@ -301,21 +307,25 @@
               <div class="lg:col-span-6 flex animate-hero-right">
                 <div class="relative w-full h-full flex items-center justify-center">
                   <div
-                    class="pointer-events-none absolute -inset-4 rounded-3xl opacity-70 blur-2xl"
+                    class="pointer-events-none absolute -inset-5 rounded-3xl opacity-75 blur-2xl"
                     style="
                       background: radial-gradient(
                         circle at 50% 50%,
-                        rgba(147, 51, 234, 0.22),
-                        rgba(109, 40, 217, 0.06) 55%,
+                        rgba(168, 85, 247, 0.24),
+                        rgba(109, 40, 217, 0.07) 55%,
                         transparent 75%
                       );
                     "
                     aria-hidden="true"
                   ></div>
 
-                  <div class="relative w-full h-full rounded-[20px] border border-white/[0.12] bg-[#0B0B12]/90 p-1.5 shadow-[0_30px_90px_-25px_rgba(0,0,0,0.9)]">
+                  <div class="relative w-full h-full rounded-[20px] border border-white/[0.14] bg-gradient-to-b from-[#131320]/95 to-[#08080E]/95 p-1.5 shadow-[0_32px_100px_-24px_rgba(0,0,0,0.95)]">
                     <div
-                      class="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/50 to-transparent"
+                      class="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/60 to-transparent"
+                      aria-hidden="true"
+                    ></div>
+                    <div
+                      class="pointer-events-none absolute inset-x-16 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9333EA]/35 to-transparent"
                       aria-hidden="true"
                     ></div>
 
@@ -343,37 +353,43 @@
             </div>
 
             <!-- Full-width 4-Column Studio Snapshot Row below the hero split -->
-            <div class="mt-16 grid grid-cols-2 lg:grid-cols-4 rounded-2xl border border-white/[0.08] divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08] bg-[#0B0B13]/65 backdrop-blur-md">
-              <div class="py-6 px-5 lg:px-7">
-                <div class="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white tabular-nums">
-                  Global
+            <div class="relative mt-16 overflow-hidden rounded-2xl border border-white/[0.11] bg-gradient-to-b from-[#12121D]/85 to-[#090910]/90 backdrop-blur-xl shadow-[0_24px_70px_-28px_rgba(0,0,0,0.9)]">
+              <div
+                class="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/45 to-transparent"
+                aria-hidden="true"
+              ></div>
+              <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+                <div class="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-white/[0.02]">
+                  <div class="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-[#D8B4FE] bg-clip-text text-transparent tabular-nums">
+                    Global
+                  </div>
+                  <div data-i18n="hero.snapshot.0" class="mt-1.5 text-xs sm:text-sm text-slate-400">
+                    Export-Focused Game Studio
+                  </div>
                 </div>
-                <div data-i18n="hero.snapshot.0" class="mt-1.5 text-xs sm:text-sm text-slate-400">
-                  Export-Focused Game Studio
+                <div class="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-white/[0.02]">
+                  <div class="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-[#D8B4FE] bg-clip-text text-transparent tabular-nums">
+                    Multi-Platform
+                  </div>
+                  <div data-i18n="hero.snapshot.1" class="mt-1.5 text-xs sm:text-sm text-slate-400">
+                    PC · Console · Mobile
+                  </div>
                 </div>
-              </div>
-              <div class="py-6 px-5 lg:px-7">
-                <div class="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white tabular-nums">
-                  Multi-Platform
+                <div class="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-white/[0.02]">
+                  <div class="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-[#D8B4FE] bg-clip-text text-transparent tabular-nums">
+                    100%
+                  </div>
+                  <div data-i18n="hero.snapshot.2" class="mt-1.5 text-xs sm:text-sm text-slate-400">
+                    Built in Bangladesh
+                  </div>
                 </div>
-                <div data-i18n="hero.snapshot.1" class="mt-1.5 text-xs sm:text-sm text-slate-400">
-                  PC · Console · Mobile
-                </div>
-              </div>
-              <div class="py-6 px-5 lg:px-7">
-                <div class="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white tabular-nums">
-                  100%
-                </div>
-                <div data-i18n="hero.snapshot.2" class="mt-1.5 text-xs sm:text-sm text-slate-400">
-                  Built in Bangladesh
-                </div>
-              </div>
-              <div class="py-6 px-5 lg:px-7">
-                <div class="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white tabular-nums">
-                  Bogura
-                </div>
-                <div data-i18n="hero.snapshot.3" class="mt-1.5 text-xs sm:text-sm text-slate-400">
-                  Creative Tech Studio
+                <div class="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-white/[0.02]">
+                  <div class="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-[#D8B4FE] bg-clip-text text-transparent tabular-nums">
+                    Bogura
+                  </div>
+                  <div data-i18n="hero.snapshot.3" class="mt-1.5 text-xs sm:text-sm text-slate-400">
+                    Creative Tech Studio
+                  </div>
                 </div>
               </div>
             </div>
@@ -381,16 +397,16 @@
         </section>
 
         <!-- Global Impact & Commitment to Bangladesh -->
-        <section id="impact" class="relative border-t border-white/[0.08] bg-[#08080F]/60 backdrop-blur-sm">
+        <section id="impact" class="relative border-t border-white/[0.08] bg-[#07070D]/70 backdrop-blur-sm">
           <div
-            class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/35 to-transparent"
+            class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
             aria-hidden="true"
           ></div>
 
           <div class="mx-auto max-w-[1200px] px-6 py-20 lg:py-28 space-y-12">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
               <div class="lg:col-span-7 space-y-4">
-                <p data-i18n="impact.kicker" class="text-xs font-semibold tracking-wide text-[#C084FC]">
+                <p data-i18n="impact.kicker" class="text-xs font-semibold tracking-wide text-[#D8B4FE]">
                   Our Global Impact &amp; Commitment to Bangladesh
                 </p>
                 <h2
@@ -408,12 +424,15 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div class="group relative rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#13131E] to-[#0C0C14] p-7 sm:p-8 space-y-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A855F7]/45">
+              <div class="group relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.09),transparent_55%),linear-gradient(180deg,#141422_0%,#0B0B13_100%)] p-7 sm:p-8 space-y-4 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C084FC]/45">
                 <div
-                  class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-[#C084FC]/60 to-transparent transition-colors"
+                  class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 group-hover:via-[#E9D5FF]/70 to-transparent transition-colors"
                   aria-hidden="true"
                 ></div>
-                <span class="block font-mono text-xs font-medium text-[#C084FC] tabular-nums">01.</span>
+                <div class="flex items-center gap-3">
+                  <span class="font-mono text-xs font-semibold text-[#D8B4FE] tabular-nums">01.</span>
+                  <span class="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent" aria-hidden="true"></span>
+                </div>
                 <h3 data-i18n="impact.pillars.0.title" class="font-display text-xl font-bold tracking-tight text-white">
                   Driving Digital Exports
                 </h3>
@@ -422,12 +441,15 @@
                 </p>
               </div>
 
-              <div class="group relative rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#13131E] to-[#0C0C14] p-7 sm:p-8 space-y-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A855F7]/45">
+              <div class="group relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.09),transparent_55%),linear-gradient(180deg,#141422_0%,#0B0B13_100%)] p-7 sm:p-8 space-y-4 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C084FC]/45">
                 <div
-                  class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-[#C084FC]/60 to-transparent transition-colors"
+                  class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 group-hover:via-[#E9D5FF]/70 to-transparent transition-colors"
                   aria-hidden="true"
                 ></div>
-                <span class="block font-mono text-xs font-medium text-[#C084FC] tabular-nums">02.</span>
+                <div class="flex items-center gap-3">
+                  <span class="font-mono text-xs font-semibold text-[#D8B4FE] tabular-nums">02.</span>
+                  <span class="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent" aria-hidden="true"></span>
+                </div>
                 <h3 data-i18n="impact.pillars.1.title" class="font-display text-xl font-bold tracking-tight text-white">
                   Empowering Local Talent
                 </h3>
@@ -436,12 +458,15 @@
                 </p>
               </div>
 
-              <div class="group relative rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#13131E] to-[#0C0C14] p-7 sm:p-8 space-y-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#A855F7]/45">
+              <div class="group relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.09),transparent_55%),linear-gradient(180deg,#141422_0%,#0B0B13_100%)] p-7 sm:p-8 space-y-4 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C084FC]/45">
                 <div
-                  class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-[#C084FC]/60 to-transparent transition-colors"
+                  class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 group-hover:via-[#E9D5FF]/70 to-transparent transition-colors"
                   aria-hidden="true"
                 ></div>
-                <span class="block font-mono text-xs font-medium text-[#C084FC] tabular-nums">03.</span>
+                <div class="flex items-center gap-3">
+                  <span class="font-mono text-xs font-semibold text-[#D8B4FE] tabular-nums">03.</span>
+                  <span class="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent" aria-hidden="true"></span>
+                </div>
                 <h3 data-i18n="impact.pillars.2.title" class="font-display text-xl font-bold tracking-tight text-white">
                   Building a Sustainable Ecosystem
                 </h3>
@@ -485,12 +510,12 @@
                   <button
                     type="button"
                     id="speech-callout-btn"
-                    class="group relative z-20 mb-3 sm:mb-0 sm:absolute sm:top-16 sm:right-2 sm:left-10 text-left rounded-2xl border border-[#A855F7]/50 bg-[#12121F]/95 px-4 py-3 shadow-[0_16px_44px_-12px_rgba(147,51,234,0.45)] backdrop-blur-md transition-all duration-150 hover:border-[#C084FC]/75 hover:bg-[#161628] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                    class="group relative z-20 mb-3 sm:mb-0 sm:absolute sm:top-16 sm:right-2 sm:left-10 text-left rounded-2xl border border-[#C084FC]/50 bg-gradient-to-b from-[#171728]/95 to-[#10101C]/95 px-4 py-3 shadow-[0_18px_48px_-12px_rgba(147,51,234,0.5),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md transition-all duration-150 hover:border-[#E9D5FF]/70 hover:from-[#1B1B30] hover:to-[#131322] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
                   >
                     <span data-i18n="speech.title" class="block font-display text-sm sm:text-base font-bold text-white">
                       “Share your information right here!”
                     </span>
-                    <span class="mt-0.5 flex items-center gap-1.5 text-xs text-[#C084FC] group-hover:text-white transition-colors">
+                    <span class="mt-0.5 flex items-center gap-1.5 text-xs text-[#D8B4FE] group-hover:text-white transition-colors">
                       <span data-i18n="speech.subtitle">Apply for a job or start a partnership</span>
                       <svg class="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M5 12h14" />
@@ -504,10 +529,10 @@
                       aria-hidden="true"
                       class="hidden sm:block absolute -bottom-[17px] left-14 w-8 h-[18px]"
                     >
-                      <path d="M1 0L16 16L31 0" fill="#12121F" />
+                      <path d="M1 0L16 16L31 0" fill="#10101C" />
                       <path
                         d="M1 0L16 16L31 0"
-                        stroke="#A855F7"
+                        stroke="#C084FC"
                         stroke-opacity="0.55"
                         stroke-width="1.5"
                         stroke-linejoin="round"
@@ -546,30 +571,36 @@
                   </div>
                 </div>
 
-                <div class="pt-2 border-t border-white/[0.08] space-y-3 text-sm text-slate-400">
-                  <div class="flex items-center gap-3 pt-2">
-                    <svg class="w-4 h-4 text-[#C084FC] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
+                <div class="pt-4 border-t border-white/[0.08] space-y-2.5 text-sm text-slate-300">
+                  <div class="flex items-center gap-3">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                        <circle cx="12" cy="10" r="3" />
+                      </svg>
+                    </span>
                     <span data-i18n="location.serving">Bogura, Bangladesh — Serving Players Worldwide</span>
                   </div>
                   <div class="flex items-center gap-3">
-                    <svg class="w-4 h-4 text-[#C084FC] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
-                      <path d="M2 12h20" />
-                    </svg>
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                        <path d="M2 12h20" />
+                      </svg>
+                    </span>
                     <span data-i18n="location.export">Export-Focused Interactive Entertainment Studio</span>
                   </div>
                   <div class="flex items-center gap-3">
-                    <svg class="w-4 h-4 text-[#C084FC] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect width="20" height="16" x="2" y="4" rx="2" />
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    </svg>
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="20" height="16" x="2" y="4" rx="2" />
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                      </svg>
+                    </span>
                     <a
                       href="mailto:helloitshaldertechlabs@gmail.com"
-                      class="text-slate-200 hover:text-[#C084FC] transition-colors"
+                      class="text-slate-100 hover:text-[#D8B4FE] transition-colors font-medium"
                     >
                       helloitshaldertechlabs@gmail.com
                     </a>
@@ -578,9 +609,9 @@
               </div>
 
               <!-- Right: Validated Contact Form with Tactile Job & Partnership Selector -->
-              <div class="relative lg:col-span-7 rounded-2xl border border-white/[0.1] bg-gradient-to-b from-[#12121D] to-[#0A0A11] p-6 sm:p-8 shadow-[0_24px_70px_-25px_rgba(0,0,0,0.85)]">
+              <div class="relative overflow-hidden lg:col-span-7 rounded-2xl border border-white/[0.12] bg-[radial-gradient(ellipse_at_top,rgba(147,51,234,0.1),transparent_55%),linear-gradient(180deg,#131320_0%,#090910_100%)] p-6 sm:p-8 shadow-[0_30px_90px_-28px_rgba(0,0,0,0.92)]">
                 <div
-                  class="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/45 to-transparent"
+                  class="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/55 to-transparent"
                   aria-hidden="true"
                 ></div>
 
@@ -615,14 +646,29 @@
                       <span id="success-detail" class="text-slate-200 ml-1"></span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    id="send-another-btn"
-                    data-i18n="form.sendAnother"
-                    class="min-h-[40px] px-4 py-2 rounded-lg border border-white/15 text-sm font-medium text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-                  >
-                    Send Another Message
-                  </button>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      id="send-another-btn"
+                      data-i18n="form.sendAnother"
+                      class="min-h-[40px] px-4 py-2 rounded-lg border border-white/15 text-sm font-medium text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    >
+                      Send Another Message
+                    </button>
+                    <a
+                      id="success-gmail-link"
+                      href="mailto:helloitshaldertechlabs@gmail.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/12 text-xs font-medium text-[#E9D5FF] hover:bg-[#9333EA]/25 transition-colors"
+                    >
+                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="20" height="16" x="2" y="4" rx="2" />
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                      </svg>
+                      <span data-i18n="form.openGmailLabel">Send via Gmail App</span>
+                    </a>
+                  </div>
                 </div>
 
                 <!-- Interactive Form View -->
@@ -641,7 +687,22 @@
                       <line x1="12" x2="12" y1="8" y2="12" />
                       <line x1="12" x2="12.01" y1="16" y2="16" />
                     </svg>
-                    <span id="form-error-text"></span>
+                    <div class="space-y-2.5">
+                      <p id="form-error-text"></p>
+                      <a
+                        id="fallback-gmail-link"
+                        href="mailto:helloitshaldertechlabs@gmail.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="hidden items-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-xs font-semibold text-white transition-colors"
+                      >
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect width="20" height="16" x="2" y="4" rx="2" />
+                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                        <span data-i18n="form.openGmailLabel">Send via Gmail App</span>
+                      </a>
+                    </div>
                   </div>
 
                   <!-- Tactile 2x2 Inquiry Type Selector Grid -->
@@ -859,16 +920,30 @@
                     ></textarea>
                   </div>
 
-                  <button
-                    type="submit"
-                    class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,51,234,0.55)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
-                  >
-                    <span data-i18n="form.submitBtn">Send Message</span>
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M5 12h14" />
-                      <path d="m12 5 7 7-7 7" />
-                    </svg>
-                  </button>
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <button
+                      type="submit"
+                      id="contact-submit-btn"
+                      class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] disabled:opacity-65 disabled:cursor-not-allowed text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,51,234,0.55)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                    >
+                      <svg id="submit-spinner" class="hidden w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                      </svg>
+                      <span id="submit-btn-text" data-i18n="form.submitBtn">Send Message</span>
+                      <svg id="submit-arrow" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                      </svg>
+                    </button>
+
+                    <span class="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                      <svg class="w-3.5 h-3.5 text-[#C084FC] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="20" height="16" x="2" y="4" rx="2" />
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                      </svg>
+                      <span data-i18n="form.directTargetNote">Delivered directly to helloitshaldertechlabs@gmail.com</span>
+                    </span>
+                  </div>
                 </form>
               </div>
             </div>
@@ -876,16 +951,16 @@
         </section>
 
         <!-- About Us — Leadership & Direct Contact Section -->
-        <section id="about" class="relative border-t border-white/[0.08] bg-[#08080F]/60 backdrop-blur-sm">
+        <section id="about" class="relative border-t border-white/[0.08] bg-[#07070D]/70 backdrop-blur-sm">
           <div
-            class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/35 to-transparent"
+            class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
             aria-hidden="true"
           ></div>
 
-          <div class="mx-auto max-w-[1200px] px-6 py-16 lg:py-20 space-y-10">
+          <div class="mx-auto max-w-[1200px] px-6 py-16 lg:py-22 space-y-10">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
               <div class="lg:col-span-7 space-y-3">
-                <p data-i18n="about.kicker" class="text-xs font-semibold tracking-wide text-[#C084FC]">
+                <p data-i18n="about.kicker" class="text-xs font-semibold tracking-wide text-[#D8B4FE]">
                   About Us
                 </p>
                 <h2
@@ -902,203 +977,217 @@
               </div>
             </div>
 
-            <div class="mx-auto max-w-[820px] grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div class="mx-auto max-w-[800px] grid grid-cols-1 sm:grid-cols-2 gap-6">
               <!-- Founder & CEO Card -->
-              <div class="group relative rounded-[20px] border border-white/[0.12] bg-[#0B0B13]/90 p-1.5 shadow-[0_24px_70px_-25px_rgba(0,0,0,0.95)] transition-all duration-300 hover:border-[#C084FC]/50">
+              <div class="group relative overflow-hidden rounded-2xl border border-white/[0.13] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.14),transparent_58%),linear-gradient(180deg,#151524_0%,#090910_100%)] p-4 sm:p-5 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C084FC]/55 hover:shadow-[0_32px_90px_-24px_rgba(147,51,234,0.36)]">
                 <div
-                  class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/55 to-transparent"
+                  class="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/65 to-transparent"
+                  aria-hidden="true"
+                ></div>
+                <div
+                  class="pointer-events-none absolute inset-x-14 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9333EA]/35 to-transparent"
                   aria-hidden="true"
                 ></div>
 
-                <div class="relative h-full rounded-[14px] border border-white/[0.06] bg-gradient-to-b from-[#151523] via-[#10101A] to-[#08080E] p-4 sm:p-5">
-                  <div id="about-founder-photo-wrap" class="relative mb-4 h-72 sm:h-80 w-full overflow-hidden rounded-[10px] border border-white/[0.1] bg-[#06060A] shadow-[0_14px_36px_-18px_rgba(147,51,234,0.45)]">
-                    <div
-                      class="pointer-events-none absolute inset-x-6 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
-                      aria-hidden="true"
-                    ></div>
-                    <img
-                      id="about-founder-photo-img"
-                      src="/assets/aistudio/Subtly_Glowing_Portrait_by_the_Railing_cbf2ced1.png"
-                      alt="Gobinda Halder"
-                      referrerpolicy="no-referrer"
-                      class="h-full w-full object-cover object-[50%_42%] transition-transform duration-500 group-hover:scale-[1.02]"
-                    />
-                    <div
-                      class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#08080E]/55 to-transparent"
-                      aria-hidden="true"
-                    ></div>
-                  </div>
-                  <div id="about-founder-photo-fallback" class="hidden mb-4 h-72 sm:h-80 w-full items-center justify-center rounded-[10px] border border-white/10 bg-[#06060A] text-[#C084FC]">
-                    <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
-                    </svg>
-                  </div>
-
-                  <div class="pb-3.5 border-b border-white/[0.08]">
-                    <div class="flex items-center gap-2.5">
-                      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
-                        <path d="M32 6C37.5 11.5 40 17.5 32 27C24 17.5 26.5 11.5 32 6Z" fill="#F3E8FF" />
-                        <path d="M11 33C17.5 30 23.5 31.5 29.5 41.5C20 42 14.5 39 11 33Z" fill="#6D28D9" />
-                        <path d="M32 34C38.5 40.5 39.5 48 32 56C24.5 48 25.5 40.5 32 34Z" fill="#A855F7" />
-                        <path d="M53 33C49.5 39 44 42 34.5 41.5C40.5 31.5 46.5 30 53 33Z" fill="#27272A" />
-                      </svg>
-                      <p data-i18n="about.founder.role" class="font-display text-[11px] font-semibold tracking-[0.12em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent">
-                        Founder &amp; CEO, HalderTechLabs
-                      </p>
-                      <span class="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent" aria-hidden="true"></span>
-                    </div>
-                    <h3 data-i18n="about.founder.name" class="mt-1.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
-                      Gobinda Halder
-                    </h3>
-                  </div>
-
-                  <dl class="mt-3.5 space-y-2 text-xs sm:text-sm">
-                    <div class="grid grid-cols-2 gap-2">
-                      <div class="rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2">
-                        <dt data-i18n="about.labels.role" class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Role</dt>
-                        <dd data-i18n="about.founder.role" class="mt-0.5 font-display text-xs font-semibold bg-gradient-to-r from-white via-[#F3E8FF] to-[#D8B4FE] bg-clip-text text-transparent truncate">
-                          Founder &amp; CEO, HalderTechLabs
-                        </dd>
-                      </div>
-
-                      <div class="rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2">
-                        <dt data-i18n="about.labels.age" class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Age</dt>
-                        <dd data-i18n="about.founder.age" class="mt-0.5 font-display text-xs sm:text-sm font-semibold text-white tabular-nums">17</dd>
-                      </div>
-                    </div>
-
-                    <a
-                      href="tel:01343174241"
-                      class="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
-                    >
-                      <dt class="inline-flex items-center gap-2.5 text-slate-300">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
-                          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                          </svg>
-                        </span>
-                        <span data-i18n="about.labels.mobile" class="text-xs font-medium text-slate-400">Mobile Number</span>
-                      </dt>
-                      <dd class="font-mono text-xs sm:text-sm font-medium text-white tabular-nums">01343174241</dd>
-                    </a>
-
-                    <a
-                      href="mailto:gobindahaldar72@gmail.com"
-                      class="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
-                    >
-                      <dt class="inline-flex items-center gap-2.5 text-slate-300 shrink-0">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
-                          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect width="20" height="16" x="2" y="4" rx="2" />
-                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                          </svg>
-                        </span>
-                        <span data-i18n="about.labels.gmail" class="text-xs font-medium text-slate-400">Gmail</span>
-                      </dt>
-                      <dd class="text-xs font-medium text-slate-100 break-all text-right">gobindahaldar72@gmail.com</dd>
-                    </a>
-                  </dl>
+                <div id="about-founder-photo-wrap" class="relative mb-4 h-72 sm:h-80 w-full overflow-hidden rounded-xl border border-white/[0.12] bg-[#050509] shadow-[0_18px_45px_-18px_rgba(147,51,234,0.5)]">
+                  <div
+                    class="pointer-events-none absolute inset-x-8 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
+                    aria-hidden="true"
+                  ></div>
+                  <img
+                    id="about-founder-photo-img"
+                    src="/assets/aistudio/Subtly_Glowing_Portrait_by_the_Railing_cbf2ced1.png"
+                    alt="Gobinda Halder"
+                    referrerpolicy="no-referrer"
+                    class="h-full w-full object-cover object-[50%_42%] contrast-[1.03] saturate-[1.04] transition-transform duration-500 group-hover:scale-[1.025]"
+                  />
+                  <div
+                    class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/10"
+                    aria-hidden="true"
+                  ></div>
+                  <div
+                    class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090910]/90 via-[#090910]/30 to-transparent"
+                    aria-hidden="true"
+                  ></div>
                 </div>
+                <div id="about-founder-photo-fallback" class="hidden mb-4 h-72 sm:h-80 w-full items-center justify-center rounded-xl border border-white/10 bg-[#050509] text-[#C084FC]">
+                  <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2">
+                    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+                      <path d="M32 6C37.5 11.5 40 17.5 32 27C24 17.5 26.5 11.5 32 6Z" fill="#F3E8FF" />
+                      <path d="M11 33C17.5 30 23.5 31.5 29.5 41.5C20 42 14.5 39 11 33Z" fill="#6D28D9" />
+                      <path d="M32 34C38.5 40.5 39.5 48 32 56C24.5 48 25.5 40.5 32 34Z" fill="#A855F7" />
+                      <path d="M53 33C49.5 39 44 42 34.5 41.5C40.5 31.5 46.5 30 53 33Z" fill="#27272A" />
+                    </svg>
+                    <p data-i18n="about.founder.role" class="font-display text-[11px] font-semibold tracking-[0.12em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent truncate">
+                      Founder &amp; CEO, HalderTechLabs
+                    </p>
+                    <span class="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent" aria-hidden="true"></span>
+                    <span class="font-mono text-[10px] font-medium text-slate-500 tabular-nums shrink-0">01</span>
+                  </div>
+                  <h3 data-i18n="about.founder.name" class="font-display text-xl sm:text-2xl font-bold tracking-tight leading-[1.2] bg-gradient-to-r from-white via-[#F5E8FF] to-[#E9D5FF] bg-clip-text text-transparent">
+                    Gobinda Halder
+                  </h3>
+                </div>
+
+                <dl class="mt-4 border-t border-white/[0.08] divide-y divide-white/[0.08] text-xs sm:text-sm">
+                  <div class="grid grid-cols-2 divide-x divide-white/[0.08]">
+                    <div class="py-2.5 pr-3">
+                      <dt data-i18n="about.labels.role" class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Role</dt>
+                      <dd data-i18n="about.founder.role" class="mt-0.5 font-display text-xs font-semibold text-slate-100 truncate">
+                        Founder &amp; CEO, HalderTechLabs
+                      </dd>
+                    </div>
+
+                    <div class="py-2.5 pl-3">
+                      <dt data-i18n="about.labels.age" class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Age</dt>
+                      <dd data-i18n="about.founder.age" class="mt-0.5 font-display text-xs sm:text-sm font-semibold text-white tabular-nums">17</dd>
+                    </div>
+                  </div>
+
+                  <a
+                    href="tel:01343174241"
+                    class="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-white/[0.025] -mx-2 px-2 rounded-lg"
+                  >
+                    <dt class="inline-flex items-center gap-2.5 text-slate-300">
+                      <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/30 bg-[#9333EA]/14 text-[#D8B4FE]">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                        </svg>
+                      </span>
+                      <span data-i18n="about.labels.mobile" class="text-xs font-medium text-slate-400">Mobile Number</span>
+                    </dt>
+                    <dd class="font-mono text-xs sm:text-sm font-medium text-white tabular-nums">01343174241</dd>
+                  </a>
+
+                  <a
+                    href="mailto:gobindahaldar72@gmail.com"
+                    class="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-white/[0.025] -mx-2 px-2 rounded-lg"
+                  >
+                    <dt class="inline-flex items-center gap-2.5 text-slate-300 shrink-0">
+                      <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/30 bg-[#9333EA]/14 text-[#D8B4FE]">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect width="20" height="16" x="2" y="4" rx="2" />
+                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                      </span>
+                      <span data-i18n="about.labels.gmail" class="text-xs font-medium text-slate-400">Gmail</span>
+                    </dt>
+                    <dd class="text-xs font-medium text-slate-100 break-all text-right">gobindahaldar72@gmail.com</dd>
+                  </a>
+                </dl>
               </div>
 
               <!-- Partner Card -->
-              <div class="group relative rounded-[20px] border border-white/[0.12] bg-[#0B0B13]/90 p-1.5 shadow-[0_24px_70px_-25px_rgba(0,0,0,0.95)] transition-all duration-300 hover:border-[#C084FC]/50">
+              <div class="group relative overflow-hidden rounded-2xl border border-white/[0.13] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.14),transparent_58%),linear-gradient(180deg,#151524_0%,#090910_100%)] p-4 sm:p-5 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C084FC]/55 hover:shadow-[0_32px_90px_-24px_rgba(147,51,234,0.36)]">
                 <div
-                  class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/55 to-transparent"
+                  class="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/65 to-transparent"
+                  aria-hidden="true"
+                ></div>
+                <div
+                  class="pointer-events-none absolute inset-x-14 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9333EA]/35 to-transparent"
                   aria-hidden="true"
                 ></div>
 
-                <div class="relative h-full rounded-[14px] border border-white/[0.06] bg-gradient-to-b from-[#151523] via-[#10101A] to-[#08080E] p-4 sm:p-5">
-                  <div id="about-partner-photo-wrap" class="relative mb-4 h-72 sm:h-80 w-full overflow-hidden rounded-[10px] border border-white/[0.1] bg-[#06060A] shadow-[0_14px_36px_-18px_rgba(147,51,234,0.45)]">
-                    <div
-                      class="pointer-events-none absolute inset-x-6 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
-                      aria-hidden="true"
-                    ></div>
-                    <img
-                      id="about-partner-photo-img"
-                      src="/assets/aistudio/9722_eec55843.jpg"
-                      alt="SK Sagor"
-                      referrerpolicy="no-referrer"
-                      class="h-full w-full object-cover object-[50%_42%] transition-transform duration-500 group-hover:scale-[1.02]"
-                    />
-                    <div
-                      class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#08080E]/55 to-transparent"
-                      aria-hidden="true"
-                    ></div>
-                  </div>
-                  <div id="about-partner-photo-fallback" class="hidden mb-4 h-72 sm:h-80 w-full items-center justify-center rounded-[10px] border border-white/10 bg-[#06060A] text-[#C084FC]">
-                    <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
-                    </svg>
-                  </div>
-
-                  <div class="pb-3.5 border-b border-white/[0.08]">
-                    <div class="flex items-center gap-2.5">
-                      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
-                        <path d="M32 6C37.5 11.5 40 17.5 32 27C24 17.5 26.5 11.5 32 6Z" fill="#F3E8FF" />
-                        <path d="M11 33C17.5 30 23.5 31.5 29.5 41.5C20 42 14.5 39 11 33Z" fill="#6D28D9" />
-                        <path d="M32 34C38.5 40.5 39.5 48 32 56C24.5 48 25.5 40.5 32 34Z" fill="#A855F7" />
-                        <path d="M53 33C49.5 39 44 42 34.5 41.5C40.5 31.5 46.5 30 53 33Z" fill="#27272A" />
-                      </svg>
-                      <p data-i18n="about.partner.role" class="font-display text-[11px] font-semibold tracking-[0.12em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent">
-                        Special Partner, HalderTechLabs
-                      </p>
-                      <span class="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent" aria-hidden="true"></span>
-                    </div>
-                    <h3 data-i18n="about.partner.name" class="mt-1.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
-                      SK Sagor
-                    </h3>
-                  </div>
-
-                  <dl class="mt-3.5 space-y-2 text-xs sm:text-sm">
-                    <div class="grid grid-cols-2 gap-2">
-                      <div class="rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2">
-                        <dt data-i18n="about.labels.role" class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Role</dt>
-                        <dd data-i18n="about.partner.role" class="mt-0.5 font-display text-xs font-semibold bg-gradient-to-r from-white via-[#F3E8FF] to-[#D8B4FE] bg-clip-text text-transparent truncate">
-                          Special Partner, HalderTechLabs
-                        </dd>
-                      </div>
-
-                      <div class="rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2">
-                        <dt data-i18n="about.labels.age" class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Age</dt>
-                        <dd data-i18n="about.partner.age" class="mt-0.5 font-display text-xs sm:text-sm font-semibold text-white tabular-nums">17</dd>
-                      </div>
-                    </div>
-
-                    <a
-                      href="tel:01323616290"
-                      class="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
-                    >
-                      <dt class="inline-flex items-center gap-2.5 text-slate-300">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
-                          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                          </svg>
-                        </span>
-                        <span data-i18n="about.labels.mobile" class="text-xs font-medium text-slate-400">Mobile Number</span>
-                      </dt>
-                      <dd class="font-mono text-xs sm:text-sm font-medium text-white tabular-nums">01323616290</dd>
-                    </a>
-
-                    <a
-                      href="mailto:sksagorkumar622@gmail.com"
-                      class="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#07070D]/80 px-3 py-2 transition-colors hover:border-[#A855F7]/40 hover:bg-[#0B0B14]"
-                    >
-                      <dt class="inline-flex items-center gap-2.5 text-slate-300 shrink-0">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#C084FC]">
-                          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect width="20" height="16" x="2" y="4" rx="2" />
-                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                          </svg>
-                        </span>
-                        <span data-i18n="about.labels.gmail" class="text-xs font-medium text-slate-400">Gmail</span>
-                      </dt>
-                      <dd class="text-xs font-medium text-slate-100 break-all text-right">sksagorkumar622@gmail.com</dd>
-                    </a>
-                  </dl>
+                <div id="about-partner-photo-wrap" class="relative mb-4 h-72 sm:h-80 w-full overflow-hidden rounded-xl border border-white/[0.12] bg-[#050509] shadow-[0_18px_45px_-18px_rgba(147,51,234,0.5)]">
+                  <div
+                    class="pointer-events-none absolute inset-x-8 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
+                    aria-hidden="true"
+                  ></div>
+                  <img
+                    id="about-partner-photo-img"
+                    src="/assets/aistudio/9722_eec55843.jpg"
+                    alt="SK Sagor"
+                    referrerpolicy="no-referrer"
+                    class="h-full w-full object-cover object-[50%_42%] contrast-[1.03] saturate-[1.04] transition-transform duration-500 group-hover:scale-[1.025]"
+                  />
+                  <div
+                    class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/10"
+                    aria-hidden="true"
+                  ></div>
+                  <div
+                    class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090910]/90 via-[#090910]/30 to-transparent"
+                    aria-hidden="true"
+                  ></div>
                 </div>
+                <div id="about-partner-photo-fallback" class="hidden mb-4 h-72 sm:h-80 w-full items-center justify-center rounded-xl border border-white/10 bg-[#050509] text-[#C084FC]">
+                  <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2">
+                    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+                      <path d="M32 6C37.5 11.5 40 17.5 32 27C24 17.5 26.5 11.5 32 6Z" fill="#F3E8FF" />
+                      <path d="M11 33C17.5 30 23.5 31.5 29.5 41.5C20 42 14.5 39 11 33Z" fill="#6D28D9" />
+                      <path d="M32 34C38.5 40.5 39.5 48 32 56C24.5 48 25.5 40.5 32 34Z" fill="#A855F7" />
+                      <path d="M53 33C49.5 39 44 42 34.5 41.5C40.5 31.5 46.5 30 53 33Z" fill="#27272A" />
+                    </svg>
+                    <p data-i18n="about.partner.role" class="font-display text-[11px] font-semibold tracking-[0.12em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent truncate">
+                      Special Partner, HalderTechLabs
+                    </p>
+                    <span class="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent" aria-hidden="true"></span>
+                    <span class="font-mono text-[10px] font-medium text-slate-500 tabular-nums shrink-0">02</span>
+                  </div>
+                  <h3 data-i18n="about.partner.name" class="font-display text-xl sm:text-2xl font-bold tracking-tight leading-[1.2] bg-gradient-to-r from-white via-[#F5E8FF] to-[#E9D5FF] bg-clip-text text-transparent">
+                    SK Sagor
+                  </h3>
+                </div>
+
+                <dl class="mt-4 border-t border-white/[0.08] divide-y divide-white/[0.08] text-xs sm:text-sm">
+                  <div class="grid grid-cols-2 divide-x divide-white/[0.08]">
+                    <div class="py-2.5 pr-3">
+                      <dt data-i18n="about.labels.role" class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Role</dt>
+                      <dd data-i18n="about.partner.role" class="mt-0.5 font-display text-xs font-semibold text-slate-100 truncate">
+                        Special Partner, HalderTechLabs
+                      </dd>
+                    </div>
+
+                    <div class="py-2.5 pl-3">
+                      <dt data-i18n="about.labels.age" class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Age</dt>
+                      <dd data-i18n="about.partner.age" class="mt-0.5 font-display text-xs sm:text-sm font-semibold text-white tabular-nums">17</dd>
+                    </div>
+                  </div>
+
+                  <a
+                    href="tel:01323616290"
+                    class="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-white/[0.025] -mx-2 px-2 rounded-lg"
+                  >
+                    <dt class="inline-flex items-center gap-2.5 text-slate-300">
+                      <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/30 bg-[#9333EA]/14 text-[#D8B4FE]">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                        </svg>
+                      </span>
+                      <span data-i18n="about.labels.mobile" class="text-xs font-medium text-slate-400">Mobile Number</span>
+                    </dt>
+                    <dd class="font-mono text-xs sm:text-sm font-medium text-white tabular-nums">01323616290</dd>
+                  </a>
+
+                  <a
+                    href="mailto:sksagorkumar622@gmail.com"
+                    class="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-white/[0.025] -mx-2 px-2 rounded-lg"
+                  >
+                    <dt class="inline-flex items-center gap-2.5 text-slate-300 shrink-0">
+                      <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/30 bg-[#9333EA]/14 text-[#D8B4FE]">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect width="20" height="16" x="2" y="4" rx="2" />
+                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                      </span>
+                      <span data-i18n="about.labels.gmail" class="text-xs font-medium text-slate-400">Gmail</span>
+                    </dt>
+                    <dd class="text-xs font-medium text-slate-100 break-all text-right">sksagorkumar622@gmail.com</dd>
+                  </a>
+                </dl>
               </div>
             </div>
           </div>
@@ -1314,9 +1403,12 @@
             'form.scopeLabel': 'Collaboration Scope',
             'form.messageLabel': 'Message / Details',
             'form.submitBtn': 'Send Message',
-            'form.successTitle': 'Message Received',
+            'form.submittingBtn': 'Sending to Gmail...',
+            'form.directTargetNote': 'Delivered directly to helloitshaldertechlabs@gmail.com',
+            'form.openGmailLabel': 'Send via Gmail App',
+            'form.successTitle': 'Sent Directly to Studio Gmail',
             'form.successBody':
-              'Thank you for contacting HalderTechLabs. Our Bogura team will review your submission and respond within 2 business days.',
+              'Your message has been delivered to helloitshaldertechlabs@gmail.com. Our Bogura team will review your submission and respond within 2 business days.',
             'form.sendAnother': 'Send Another Message',
             'summary.emailLabel': 'Email:',
             'summary.phoneLabel': 'Phone:',
@@ -1411,9 +1503,12 @@
             'form.scopeLabel': 'সহযোগিতার ধরন',
             'form.messageLabel': 'বিস্তারিত বার্তা',
             'form.submitBtn': 'বার্তা পাঠান',
-            'form.successTitle': 'আপনার বার্তা পাঠানো হয়েছে',
+            'form.submittingBtn': 'জিমেইলে পাঠানো হচ্ছে...',
+            'form.directTargetNote': 'সরাসরি helloitshaldertechlabs@gmail.com জিমেইলে পাঠানো হবে',
+            'form.openGmailLabel': 'জিমেইল অ্যাপ দিয়ে পাঠান',
+            'form.successTitle': 'সরাসরি স্টুডিও জিমেইলে পাঠানো হয়েছে',
             'form.successBody':
-              'HalderTechLabs-এ যোগাযোগ করার জন্য ধন্যবাদ। আমাদের বগুড়া টিম আপনার বার্তাটি পর্যালোচনা করে ২ কর্মদিবসের মধ্যে যোগাযোগ করবে।',
+              'আপনার বার্তাটি সরাসরি helloitshaldertechlabs@gmail.com ঠিকানায় পাঠানো হয়েছে। আমাদের বগুড়া টিম পর্যালোচনা করে ২ কর্মদিবসের মধ্যে যোগাযোগ করবে।',
             'form.sendAnother': 'নতুন বার্তা পাঠান',
             'summary.emailLabel': 'ইমেইল:',
             'summary.phoneLabel': 'ফোন:',
@@ -1712,14 +1807,67 @@
           });
         }
 
+        const submitBtn = document.getElementById('contact-submit-btn');
+        const submitSpinner = document.getElementById('submit-spinner');
+        const submitArrow = document.getElementById('submit-arrow');
+        const submitBtnText = document.getElementById('submit-btn-text');
+        const fallbackGmailLink = document.getElementById('fallback-gmail-link');
+        const successGmailLink = document.getElementById('success-gmail-link');
+        let isSubmittingForm = false;
+
+        function setSubmittingState(active) {
+          isSubmittingForm = active;
+          if (submitBtn) submitBtn.disabled = active;
+          if (submitSpinner) submitSpinner.classList.toggle('hidden', !active);
+          if (submitArrow) submitArrow.classList.toggle('hidden', active);
+          if (submitBtnText) {
+            submitBtnText.textContent = active
+              ? TRANSLATIONS[currentLang]['form.submittingBtn']
+              : TRANSLATIONS[currentLang]['form.submitBtn'];
+          }
+        }
+
+        function buildGmailComposeUrl(data) {
+          const subject = 'HalderTechLabs Inquiry: ' + data.topicLabel + ' — ' + data.name;
+          const body = [
+            'Name: ' + data.name,
+            'Email: ' + data.email,
+            'Phone / WhatsApp: ' + data.phone,
+            'Inquiry Type: ' + data.topicLabel,
+            data.detailLabel ? 'Details: ' + data.detailLabel : '',
+            data.portfolio ? 'Portfolio: ' + data.portfolio : '',
+            '',
+            'Message:',
+            data.message,
+          ]
+            .filter(Boolean)
+            .join('\n');
+
+          return (
+            'https://mail.google.com/mail/?view=cm&fs=1&to=' +
+            encodeURIComponent('helloitshaldertechlabs@gmail.com') +
+            '&su=' +
+            encodeURIComponent(subject) +
+            '&body=' +
+            encodeURIComponent(body)
+          );
+        }
+
         if (contactForm) {
-          contactForm.addEventListener('submit', function (event) {
+          contactForm.addEventListener('submit', async function (event) {
             event.preventDefault();
+            if (isSubmittingForm) return;
 
             const name = (document.getElementById('contact-name')?.value || '').trim();
             const email = (document.getElementById('contact-email')?.value || '').trim();
             const phone = (document.getElementById('contact-phone')?.value || '').trim();
+            const portfolio = (document.getElementById('contact-portfolio')?.value || '').trim();
             const message = (document.getElementById('contact-message')?.value || '').trim();
+
+            if (fallbackGmailLink) {
+              fallbackGmailLink.classList.add('hidden');
+              fallbackGmailLink.classList.remove('inline-flex');
+            }
 
             if (name.length < 2) {
               showError(
@@ -1748,6 +1896,22 @@
               return;
             }
 
+            if (portfolio) {
+              try {
+                const parsed = new URL(portfolio);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+                  throw new Error('Invalid scheme');
+                }
+              } catch {
+                showError(
+                  currentLang === 'en'
+                    ? 'Please enter a valid http:// or https:// portfolio link.'
+                    : 'অনুগ্রহ করে সঠিক http:// বা https:// পোর্টফোলিও লিংক দিন।'
+                );
+                return;
+              }
+            }
+
             if (message.length < 10) {
               showError(
                 currentLang === 'en'
@@ -1758,6 +1922,7 @@
             }
 
             hideError();
+            setSubmittingState(true);
 
             const topicMap = {
               job: TRANSLATIONS[currentLang]['form.topics.0'],
@@ -1766,6 +1931,7 @@
               publishing: TRANSLATIONS[currentLang]['form.topics.3'],
             };
 
+            const topicLabel = topicMap[currentTopic] || currentTopic;
             const isCareer = currentTopic === 'job' || currentTopic === 'internship';
             let detailLabel = '';
             if (isCareer) {
@@ -1779,14 +1945,79 @@
               detailLabel = scopeSelect?.options[scopeSelect.selectedIndex]?.text || '';
             }
 
-            document.getElementById('success-name').textContent = name;
-            document.getElementById('success-email').textContent = email;
-            document.getElementById('success-phone').textContent = phone;
-            document.getElementById('success-topic').textContent = topicMap[currentTopic] || currentTopic;
-            document.getElementById('success-detail').textContent = detailLabel;
+            const gmailComposeUrl = buildGmailComposeUrl({
+              name: name,
+              email: email,
+              phone: phone,
+              topicLabel: topicLabel,
+              detailLabel: detailLabel,
+              portfolio: portfolio,
+              message: message,
+            });
 
-            contactForm.classList.add('hidden');
-            if (successView) successView.classList.remove('hidden');
+            let delivered = false;
+
+            try {
+              const relayResponse = await fetch(
+                'https://formsubmit.co/ajax/helloitshaldertechlabs@gmail.com',
+                {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                  },
+                  body: JSON.stringify({
+                    name: name,
+                    email: email,
+                    phone: phone,
+                    inquiry_type: topicLabel,
+                    details: detailLabel,
+                    portfolio: portfolio || 'Not provided',
+                    message: message,
+                    _subject: 'HalderTechLabs Inquiry: ' + topicLabel + ' — ' + name,
+                    _replyto: email,
+                    _template: 'table',
+                    _captcha: 'false',
+                  }),
+                }
+              );
+
+              const relayData = await relayResponse.json().catch(function () {
+                return {};
+              });
+
+              if (relayResponse.ok && (relayData.success === true || relayData.success === 'true')) {
+                delivered = true;
+              }
+            } catch {
+              delivered = false;
+            }
+
+            setSubmittingState(false);
+
+            if (delivered) {
+              document.getElementById('success-name').textContent = name;
+              document.getElementById('success-email').textContent = email;
+              document.getElementById('success-phone').textContent = phone;
+              document.getElementById('success-topic').textContent = topicLabel;
+              document.getElementById('success-detail').textContent = detailLabel;
+              if (successGmailLink) successGmailLink.setAttribute('href', gmailComposeUrl);
+
+              contactForm.classList.add('hidden');
+              if (successView) successView.classList.remove('hidden');
+              return;
+            }
+
+            if (fallbackGmailLink) {
+              fallbackGmailLink.setAttribute('href', gmailComposeUrl);
+              fallbackGmailLink.classList.remove('hidden');
+              fallbackGmailLink.classList.add('inline-flex');
+            }
+            showError(
+              currentLang === 'en'
+                ? 'Automatic delivery could not connect right now. Click the Gmail button below to send your message directly to helloitshaldertechlabs@gmail.com.'
+                : 'স্বয়ংক্রিয়ভাবে বার্তা পাঠানো যায়নি। নিচের জিমেইল বাটনে ক্লিক করে সরাসরি helloitshaldertechlabs@gmail.com ঠিকানায় বার্তা পাঠান।'
+            );
           });
         }
 
@@ -1794,6 +2025,10 @@
           sendAnotherBtn.addEventListener('click', function () {
             contactForm.reset();
             hideError();
+            if (fallbackGmailLink) {
+              fallbackGmailLink.classList.add('hidden');
+              fallbackGmailLink.classList.remove('inline-flex');
+            }
             setTopic('job');
             successView.classList.add('hidden');
             contactForm.classList.remove('hidden');

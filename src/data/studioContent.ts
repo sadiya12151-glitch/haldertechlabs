@@ -6,12 +6,22 @@ export interface ImpactPillar {
   description: Record<Language, string>;
 }
 
+export interface StudioAppEntry {
+  id: string;
+  name: string;
+  url: string;
+  category: 'website' | 'app';
+  description: string;
+  builtIn?: boolean;
+}
+
 export const STUDIO_COPY = {
   brandName: 'HalderTechLabs',
   tagline: 'Enjoy with us',
   nav: {
     overview: { en: 'Studio', bn: 'স্টুডিও' },
     impact: { en: 'Impact', bn: 'অঙ্গীকার' },
+    apps: { en: 'Web & Apps', bn: 'ওয়েব ও অ্যাপস' },
     contact: { en: 'Contact', bn: 'যোগাযোগ' },
     about: { en: 'About Us', bn: 'আমাদের সম্পর্কে' },
     cta: { en: 'Contact Us', bn: 'যোগাযোগ করুন' },
@@ -298,3 +308,108 @@ export const IMPACT_PILLARS: ImpactPillar[] = [
     },
   },
 ];
+
+export const APPS_COPY = {
+  kicker: {
+    en: 'Studio Websites & Apps Hub',
+    bn: 'স্টুডিও ওয়েবসাইট ও অ্যাপস হাব',
+  },
+  heading: {
+    en: 'Our Websites & Interactive Apps',
+    bn: 'আমাদের ওয়েবসাইট ও অ্যাপসসমূহ',
+  },
+  intro: {
+    en: 'Access every official HalderTechLabs website and application from one place. Open any platform directly with a single click.',
+    bn: 'HalderTechLabs-এর সব ওয়েবসাইট এবং অ্যাপসের লিংক এক জায়গায়। এখান থেকে যেকোনো ওয়েব বা অ্যাপ সরাসরি লিংক ওপেন করে ব্যবহার করুন।',
+  },
+  filters: {
+    all: { en: 'All', bn: 'সবগুলো' },
+    website: { en: 'Websites', bn: 'ওয়েবসাইট' },
+    app: { en: 'Apps', bn: 'অ্যাপস' },
+  },
+  categoryLabels: {
+    website: { en: 'Official Website', bn: 'ওয়েবসাইট' },
+    app: { en: 'Interactive App', bn: 'অ্যাপ' },
+  },
+  addBtn: {
+    en: 'Add Website / App',
+    bn: 'নতুন লিংক যোগ করুন',
+  },
+  closeAddBtn: {
+    en: 'Close Form',
+    bn: 'বন্ধ করুন',
+  },
+  formTitle: {
+    en: 'Add a Website or App Link',
+    bn: 'নতুন ওয়েবসাইট বা অ্যাপের লিংক যুক্ত করুন',
+  },
+  nameLabel: {
+    en: 'Website / App Name',
+    bn: 'ওয়েবসাইট বা অ্যাপের নাম',
+  },
+  namePlaceholder: {
+    en: 'e.g., HalderTechLabs Web Portal',
+    bn: 'যেমন: HalderTechLabs ওয়েব পোর্টাল',
+  },
+  categoryLabel: {
+    en: 'Type',
+    bn: 'ধরন',
+  },
+  urlLabel: {
+    en: 'Website or App URL',
+    bn: 'ওয়েবসাইট বা অ্যাপ লিংক (URL)',
+  },
+  urlPlaceholder: {
+    en: 'https://example.com',
+    bn: 'https://example.com',
+  },
+  descLabel: {
+    en: 'Short Description (Optional)',
+    bn: 'সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)',
+  },
+  descPlaceholder: {
+    en: 'What visitors can do or use on this website or app...',
+    bn: 'এই ওয়েবসাইট বা অ্যাপে কী কী ব্যবহার করা যাবে তা লিখুন...',
+  },
+  saveBtn: {
+    en: 'Save to Hub',
+    bn: 'হাবে সেভ করুন',
+  },
+  savingBtn: {
+    en: 'Saving...',
+    bn: 'সেভ হচ্ছে...',
+  },
+  openBtn: {
+    en: 'Open Link',
+    bn: 'ওপেন করুন',
+  },
+  copyBtn: {
+    en: 'Copy Link',
+    bn: 'লিংক কপি',
+  },
+  copiedBtn: {
+    en: 'Copied',
+    bn: 'কপি হয়েছে',
+  },
+  removeBtn: {
+    en: 'Remove',
+    bn: 'মুছুন',
+  },
+  emptyFiltered: {
+    en: 'No links in this category yet. Click "Add Website / App" above to publish your link here.',
+    bn: 'এই ক্যাটাগরিতে এখনো কোনো লিংক যোগ করা হয়নি। উপরের "নতুন লিংক যোগ করুন" বাটনে ক্লিক করে লিংক যুক্ত করুন।',
+  },
+};
+
+export const DEFAULT_STUDIO_APPS: StudioAppEntry[] = [
+  {
+    id: 'study-tracker',
+    name: 'Study tracker',
+    url: 'https://study-tracker-git-main-halder-techlabs.vercel.app/',
+    category: 'website',
+    description:
+      'Interactive study progress, routine, and focus tracker website by HalderTechLabs — open link to start using it.',
+    builtIn: true,
+  },
+];
+

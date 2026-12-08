@@ -3,6 +3,7 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
 
@@ -11,6 +12,48 @@ const __dirname = path.dirname(__filename);
 
 const STUDIO_GMAIL = 'helloitshaldertechlabs@gmail.com';
 const PORT = Number(process.env.PORT) || 3000;
+const APPS_DATA_FILE = path.resolve(__dirname, 'data', 'studio-apps.json');
+
+interface StudioAppRecord {
+  id: string;
+  name: string;
+  url: string;
+  category: 'website' | 'app';
+  description: string;
+  createdAt: string;
+}
+
+function readStoredApps(): StudioAppRecord[] {
+  try {
+    if (!fs.existsSync(APPS_DATA_FILE)) {
+      return [];
+    }
+    const raw = fs.readFileSync(APPS_DATA_FILE, 'utf8');
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is StudioAppRecord =>
+        Boolean(item) &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.url === 'string' &&
+        (item.category === 'website' || item.category === 'app') &&
+        typeof item.description === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredApps(items: StudioAppRecord[]): void {
+  const dir = path.dirname(APPS_DATA_FILE);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  const tempFile = `${APPS_DATA_FILE}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify(items, null, 2), 'utf8');
+  fs.renameSync(tempFile, APPS_DATA_FILE);
+}
 
 interface ContactPayload {
   name?: unknown;
@@ -48,6 +91,75 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
+
+  app.get('/api/apps', (_req: Request, res: Response) => {
+    const items = readStoredApps();
+    res.status(200).json({ ok: true, items });
+  });
+
+  app.post('/api/apps', (req: Request, res: Response) => {
+    const body = (req.body || {}) as {
+      name?: unknown;
+      url?: unknown;
+      category?: unknown;
+      description?: unknown;
+    };
+
+    const name = typeof body.name === 'string' ? sanitizeHeaderValue(body.name) : '';
+    const urlRaw = typeof body.url === 'string' ? sanitizeHeaderValue(body.url) : '';
+    const category = body.category === 'app' ? 'app' : 'website';
+    const description =
+      typeof body.description === 'string' ? sanitizeHeaderValue(body.description) : '';
+
+    if (name.length < 2 || name.length > 80) {
+      res.status(400).json({ ok: false, error: 'Name must be between 2 and 80 characters.' });
+      return;
+    }
+
+    if (!urlRaw || urlRaw.length > 400 || !isValidHttpUrl(urlRaw)) {
+      res.status(400).json({ ok: false, error: 'Please enter a valid http:// or https:// URL.' });
+      return;
+    }
+
+    if (description.length > 220) {
+      res.status(400).json({ ok: false, error: 'Description must be 220 characters or fewer.' });
+      return;
+    }
+
+    const existing = readStoredApps();
+    if (existing.length >= 40) {
+      res.status(400).json({ ok: false, error: 'Maximum studio link capacity reached.' });
+      return;
+    }
+
+    const newItem: StudioAppRecord = {
+      id: crypto.randomUUID(),
+      name,
+      url: urlRaw,
+      category,
+      description,
+      createdAt: new Date().toISOString(),
+    };
+
+    writeStoredApps([...existing, newItem]);
+    res.status(201).json({ ok: true, item: newItem });
+  });
+
+  app.delete('/api/apps/:id', (req: Request, res: Response) => {
+    const rawId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    if (!rawId || rawId.length > 80) {
+      res.status(400).json({ ok: false, error: 'Invalid item id.' });
+      return;
+    }
+    const existing = readStoredApps();
+    const next = existing.filter((item) => item.id !== rawId);
+    if (next.length === existing.length) {
+      res.status(404).json({ ok: false, error: 'Item not found.' });
+      return;
+    }
+    writeStoredApps(next);
+    res.status(200).json({ ok: true });
+  });
 
   app.post('/api/contact', async (req: Request, res: Response) => {
     const body = (req.body || {}) as ContactPayload;

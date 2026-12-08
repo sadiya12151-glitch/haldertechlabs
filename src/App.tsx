@@ -1,30 +1,47 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  AppWindow,
   ArrowRight,
   Briefcase,
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Globe,
   Handshake,
   Loader2,
   Mail,
   MapPin,
   Phone,
+  Plus,
+  Trash2,
   User,
+  X,
 } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { BrandMark } from './components/BrandMark';
 import { StudioVideoPlayer } from './components/StudioVideoPlayer';
 import {
+  APPS_COPY,
+  DEFAULT_STUDIO_APPS,
   IMPACT_PILLARS,
   Language,
   STUDIO_COPY,
+  StudioAppEntry,
 } from './data/studioContent';
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const LOCAL_APPS_STORAGE_KEY = 'haldertechlabs_custom_apps_v1';
+
+function extractHostname(rawUrl: string): string {
+  try {
+    return new URL(rawUrl).hostname.replace(/^www\./i, '');
+  } catch {
+    return rawUrl;
+  }
+}
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('en');
@@ -54,11 +71,199 @@ export default function App() {
     gmailComposeUrl: string;
   } | null>(null);
 
+  // Websites & Apps Hub state
+  const [customApps, setCustomApps] = useState<StudioAppEntry[]>([]);
+  const [appFilter, setAppFilter] = useState<'all' | 'website' | 'app'>('all');
+  const [showAddAppForm, setShowAddAppForm] = useState(false);
+  const [newAppName, setNewAppName] = useState('');
+  const [newAppCategory, setNewAppCategory] = useState<'website' | 'app'>('website');
+  const [newAppUrl, setNewAppUrl] = useState('');
+  const [newAppDescription, setNewAppDescription] = useState('');
+  const [newAppError, setNewAppError] = useState<string | null>(null);
+  const [isSavingApp, setIsSavingApp] = useState(false);
+  const [copiedAppId, setCopiedAppId] = useState<string | null>(null);
+
   const isCareerInquiry = topic === 'job' || topic === 'internship';
 
   useEffect(() => {
     document.documentElement.lang = language === 'bn' ? 'bn' : 'en';
   }, [language]);
+
+  useEffect(() => {
+    let active = true;
+    const loadApps = async () => {
+      try {
+        const res = await fetch('/api/apps');
+        if (res.ok) {
+          const data = (await res.json()) as { ok?: boolean; items?: StudioAppEntry[] };
+          if (active && data.ok && Array.isArray(data.items)) {
+            setCustomApps(data.items);
+            return;
+          }
+        }
+      } catch {
+        // Fallback to localStorage when running without server persistence
+      }
+
+      try {
+        const cached = window.localStorage.getItem(LOCAL_APPS_STORAGE_KEY);
+        if (active && cached) {
+          const parsed = JSON.parse(cached) as unknown;
+          if (Array.isArray(parsed)) {
+            setCustomApps(parsed as StudioAppEntry[]);
+          }
+        }
+      } catch {
+        // Ignore malformed localStorage cache
+      }
+    };
+
+    loadApps();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const allStudioApps: StudioAppEntry[] = [...DEFAULT_STUDIO_APPS, ...customApps];
+  const filteredStudioApps =
+    appFilter === 'all'
+      ? allStudioApps
+      : allStudioApps.filter((item) => item.category === appFilter);
+
+  const handleAddAppSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSavingApp) return;
+
+    const trimmedName = newAppName.trim();
+    const trimmedUrl = newAppUrl.trim();
+    const trimmedDesc = newAppDescription.trim();
+
+    if (trimmedName.length < 2) {
+      setNewAppError(
+        language === 'en'
+          ? 'Please enter a website or app name (at least 2 characters).'
+          : 'অনুগ্রহ করে ওয়েবসাইট বা অ্যাপের নাম লিখুন (কমপক্ষে ২ অক্ষর)।'
+      );
+      return;
+    }
+
+    try {
+      const parsed = new URL(trimmedUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new Error('Invalid scheme');
+      }
+    } catch {
+      setNewAppError(
+        language === 'en'
+          ? 'Please enter a valid URL starting with http:// or https://'
+          : 'অনুগ্রহ করে http:// বা https:// দিয়ে শুরু সঠিক লিংক দিন।'
+      );
+      return;
+    }
+
+    setNewAppError(null);
+    setIsSavingApp(true);
+
+    let savedItem: StudioAppEntry | null = null;
+
+    try {
+      const res = await fetch('/api/apps', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          url: trimmedUrl,
+          category: newAppCategory,
+          description: trimmedDesc,
+        }),
+      });
+
+      if (res.status === 400) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        setNewAppError(
+          errData.error ||
+            (language === 'en' ? 'Invalid entry. Please verify the link.' : 'তথ্য সঠিক নয়, আবার যাচাই করুন।')
+        );
+        setIsSavingApp(false);
+        return;
+      }
+
+      if (res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          item?: StudioAppEntry;
+        };
+        if (data.ok && data.item) {
+          savedItem = data.item;
+        }
+      }
+    } catch {
+      // Fallback to localStorage below
+    }
+
+    if (!savedItem) {
+      savedItem = {
+        id: `local-${Date.now()}`,
+        name: trimmedName,
+        url: trimmedUrl,
+        category: newAppCategory,
+        description: trimmedDesc,
+      };
+    }
+
+    const updated = [...customApps, savedItem];
+    setCustomApps(updated);
+    try {
+      window.localStorage.setItem(LOCAL_APPS_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    setIsSavingApp(false);
+    setNewAppName('');
+    setNewAppUrl('');
+    setNewAppDescription('');
+    setShowAddAppForm(false);
+  };
+
+  const handleRemoveApp = async (id: string) => {
+    try {
+      await fetch(`/api/apps/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {
+      // Proceed with local removal as well
+    }
+
+    const updated = customApps.filter((item) => item.id !== id);
+    setCustomApps(updated);
+    try {
+      window.localStorage.setItem(LOCAL_APPS_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleCopyAppUrl = async (appItem: StudioAppEntry) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(appItem.url);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = appItem.url;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      setCopiedAppId(appItem.id);
+      window.setTimeout(() => {
+        setCopiedAppId((current) => (current === appItem.id ? null : current));
+      }, 2000);
+    } catch {
+      setCopiedAppId(null);
+    }
+  };
 
   const buildGmailComposeUrl = (params: {
     senderName: string;
@@ -334,7 +539,7 @@ export default function App() {
             {/* Zone 2: Clean single-line nav links */}
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300"
+              className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-slate-300"
             >
               <a
                 href="#top"
@@ -347,6 +552,12 @@ export default function App() {
                 className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
               >
                 {STUDIO_COPY.nav.impact[language]}
+              </a>
+              <a
+                href="#apps"
+                className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
+              >
+                {STUDIO_COPY.nav.apps[language]}
               </a>
               <a
                 href="#contact"
@@ -561,6 +772,306 @@ export default function App() {
                   </motion.div>
                 ))}
               </div>
+            </div>
+          </section>
+
+          {/* Websites & Apps Hub Section */}
+          <section id="apps" className="relative border-t border-white/[0.08] bg-[#040409]/85">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/45 to-transparent"
+              aria-hidden="true"
+            />
+
+            <div className="mx-auto max-w-[1200px] px-6 py-20 lg:py-26 space-y-10">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+                <div className="lg:col-span-7 space-y-4">
+                  <p className="text-xs font-semibold tracking-wide text-[#D8B4FE]">
+                    {APPS_COPY.kicker[language]}
+                  </p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
+                    {APPS_COPY.heading[language]}
+                  </h2>
+                </div>
+                <div className="lg:col-span-5">
+                  <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                    {APPS_COPY.intro[language]}
+                  </p>
+                </div>
+              </div>
+
+              {/* Filter & Add Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+                <div
+                  role="group"
+                  aria-label={APPS_COPY.heading[language]}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0D0D15]/90 p-1"
+                >
+                  {(['all', 'website', 'app'] as const).map((filterKey) => {
+                    const isActive = appFilter === filterKey;
+                    return (
+                      <button
+                        key={filterKey}
+                        type="button"
+                        onClick={() => setAppFilter(filterKey)}
+                        className={`min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          isActive
+                            ? 'bg-[#9333EA] text-white'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {APPS_COPY.filters[filterKey][language]}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddAppForm((prev) => !prev);
+                    setNewAppError(null);
+                  }}
+                  className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-lg border border-[#A855F7]/40 bg-[#9333EA]/15 hover:bg-[#9333EA]/25 hover:border-[#C084FC]/60 text-xs font-semibold text-white transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                >
+                  {showAddAppForm ? (
+                    <>
+                      <X className="w-3.5 h-3.5 text-[#D8B4FE]" />
+                      <span>{APPS_COPY.closeAddBtn[language]}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-3.5 h-3.5 text-[#D8B4FE]" />
+                      <span>{APPS_COPY.addBtn[language]}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Collapsible Add Website / App Form */}
+              {showAddAppForm && (
+                <form
+                  onSubmit={handleAddAppSubmit}
+                  noValidate
+                  className="relative overflow-hidden rounded-2xl border border-[#C084FC]/25 bg-[radial-gradient(ellipse_at_top,rgba(147,51,234,0.12),transparent_60%),linear-gradient(180deg,#141422_0%,#0A0A12_100%)] p-6 sm:p-7 space-y-5 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.9)]"
+                >
+                  <div className="flex items-center justify-between gap-4">
+                    <h3 className="font-display text-lg font-bold text-white">
+                      {APPS_COPY.formTitle[language]}
+                    </h3>
+                  </div>
+
+                  {newAppError && (
+                    <div
+                      role="alert"
+                      className="flex items-center gap-2.5 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs sm:text-sm text-rose-200"
+                    >
+                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                      <span>{newAppError}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <div className="md:col-span-4 space-y-1.5">
+                      <label htmlFor="hub-app-name" className="block text-xs font-medium text-slate-300">
+                        {APPS_COPY.nameLabel[language]}
+                      </label>
+                      <input
+                        id="hub-app-name"
+                        type="text"
+                        value={newAppName}
+                        onChange={(e) => setNewAppName(e.target.value)}
+                        placeholder={APPS_COPY.namePlaceholder[language]}
+                        className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                        required
+                      />
+                    </div>
+
+                    <div className="md:col-span-5 space-y-1.5">
+                      <label htmlFor="hub-app-url" className="block text-xs font-medium text-slate-300">
+                        {APPS_COPY.urlLabel[language]}
+                      </label>
+                      <input
+                        id="hub-app-url"
+                        type="url"
+                        value={newAppUrl}
+                        onChange={(e) => setNewAppUrl(e.target.value)}
+                        placeholder={APPS_COPY.urlPlaceholder[language]}
+                        className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                        required
+                      />
+                    </div>
+
+                    <div className="md:col-span-3 space-y-1.5">
+                      <span className="block text-xs font-medium text-slate-300">
+                        {APPS_COPY.categoryLabel[language]}
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(['website', 'app'] as const).map((cat) => {
+                          const selected = newAppCategory === cat;
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => setNewAppCategory(cat)}
+                              className={`min-h-[44px] px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                                selected
+                                  ? 'border-[#A855F7] bg-[#9333EA]/20 text-white'
+                                  : 'border-white/12 bg-[#06060A] text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              {cat === 'website'
+                                ? APPS_COPY.filters.website[language]
+                                : APPS_COPY.filters.app[language]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col md:flex-row md:items-end gap-4">
+                    <div className="flex-1 space-y-1.5">
+                      <label htmlFor="hub-app-desc" className="block text-xs font-medium text-slate-300">
+                        {APPS_COPY.descLabel[language]}
+                      </label>
+                      <input
+                        id="hub-app-desc"
+                        type="text"
+                        value={newAppDescription}
+                        onChange={(e) => setNewAppDescription(e.target.value)}
+                        placeholder={APPS_COPY.descPlaceholder[language]}
+                        className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSavingApp}
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] disabled:opacity-65 text-xs sm:text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,51,234,0.55)] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {isSavingApp ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>{APPS_COPY.savingBtn[language]}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>{APPS_COPY.saveBtn[language]}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Websites & Apps Grid */}
+              {filteredStudioApps.length === 0 ? (
+                <div className="rounded-2xl border border-white/[0.09] bg-[#0B0B13]/80 p-10 text-center text-sm text-slate-400">
+                  {APPS_COPY.emptyFiltered[language]}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredStudioApps.map((appItem, idx) => {
+                    const isCopied = copiedAppId === appItem.id;
+                    return (
+                      <motion.div
+                        key={appItem.id}
+                        initial={{ opacity: 0, y: 12 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{
+                          duration: 0.35,
+                          delay: Math.min(idx * 0.05, 0.25),
+                          ease: EASE_OUT_EXPO,
+                        }}
+                        className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#F5E6D3]/30 bg-[radial-gradient(ellipse_at_top,rgba(245,230,211,0.13),transparent_58%),linear-gradient(180deg,#5A1024_0%,#2A0610_100%)] p-6 sm:p-7 shadow-[0_24px_60px_-24px_rgba(42,6,16,0.92)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5E6D3]/55"
+                      >
+                        <div
+                          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#F5E6D3]/65 group-hover:via-[#FFF4E4]/90 to-transparent transition-colors"
+                          aria-hidden="true"
+                        />
+
+                        <div className="space-y-4">
+                          {/* Clean Unboxed Header Line (Zero-Pill Rule) */}
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-mono text-xs font-semibold text-[#F5E6D3] tabular-nums">
+                              {String(idx + 1).padStart(2, '0')}.
+                            </span>
+                            <span className="text-xs font-medium text-[#E4CEB4] truncate">
+                              {APPS_COPY.categoryLabels[appItem.category][language]}
+                            </span>
+                            <span
+                              className="h-px flex-1 bg-gradient-to-r from-[#F5E6D3]/45 to-transparent"
+                              aria-hidden="true"
+                            />
+                            {appItem.category === 'website' ? (
+                              <Globe className="w-4 h-4 text-[#F5E6D3] shrink-0" />
+                            ) : (
+                              <AppWindow className="w-4 h-4 text-[#F5E6D3] shrink-0" />
+                            )}
+                          </div>
+
+                          <div>
+                            <h3 className="font-display text-xl font-bold tracking-tight text-[#FFF8EE] [text-wrap:balance]">
+                              {appItem.name}
+                            </h3>
+                            <p className="mt-1 font-mono text-xs text-[#EAD7BE] truncate">
+                              {extractHostname(appItem.url)}
+                            </p>
+                          </div>
+
+                          <p className="text-sm leading-relaxed text-[#EFE0CE]">
+                            {appItem.description ||
+                              (language === 'en'
+                                ? 'Official HalderTechLabs web platform ready to open and use.'
+                                : 'HalderTechLabs-এর অফিসিয়াল ওয়েব প্ল্যাটফর্ম—ওপেন করে সরাসরি ব্যবহার করুন।')}
+                          </p>
+                        </div>
+
+                        {/* Action Bar */}
+                        <div className="mt-6 pt-4 border-t border-[#F5E6D3]/15 flex flex-wrap items-center gap-2">
+                          <a
+                            href={appItem.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-2 min-h-[42px] flex-1 px-4 py-2 rounded-lg border border-[#FFF4E4]/40 bg-gradient-to-b from-[#FAF0E1] to-[#E6CEAF] hover:from-[#FFFFFF] hover:to-[#F3DFC4] text-xs font-bold text-[#3B0816] shadow-[0_10px_24px_-8px_rgba(245,230,211,0.38)] transition-all whitespace-nowrap"
+                          >
+                            <span>{APPS_COPY.openBtn[language]}</span>
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => handleCopyAppUrl(appItem)}
+                            aria-label={APPS_COPY.copyBtn[language]}
+                            title={isCopied ? APPS_COPY.copiedBtn[language] : APPS_COPY.copyBtn[language]}
+                            className="inline-flex items-center justify-center min-h-[42px] min-w-[42px] px-2.5 rounded-lg border border-[#F5E6D3]/22 bg-[#F5E6D3]/[0.07] hover:bg-[#F5E6D3]/16 text-[#F5E6D3] hover:text-[#FFF8EE] transition-colors cursor-pointer"
+                          >
+                            {isCopied ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-300" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+
+                          {!appItem.builtIn && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveApp(appItem.id)}
+                              aria-label={APPS_COPY.removeBtn[language]}
+                              title={APPS_COPY.removeBtn[language]}
+                              className="inline-flex items-center justify-center min-h-[42px] min-w-[42px] px-2.5 rounded-lg border border-[#F5E6D3]/22 bg-[#F5E6D3]/[0.07] hover:bg-rose-950/50 hover:border-rose-300/40 text-[#E4CEB4] hover:text-white transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </section>
 
@@ -1210,6 +1721,9 @@ export default function App() {
                 </a>
                 <a href="#impact" className="hover:text-white transition-colors">
                   {STUDIO_COPY.nav.impact[language]}
+                </a>
+                <a href="#apps" className="hover:text-white transition-colors">
+                  {STUDIO_COPY.nav.apps[language]}
                 </a>
                 <a href="#contact" className="hover:text-white transition-colors">
                   {STUDIO_COPY.nav.contact[language]}

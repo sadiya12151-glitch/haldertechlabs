@@ -184,7 +184,7 @@
           <!-- Zone 2: Clean single-line nav links -->
           <nav
             aria-label="Primary navigation"
-            class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300"
+            class="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-slate-300"
           >
             <a
               href="#top"
@@ -199,6 +199,13 @@
               class="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
             >
               Impact
+            </a>
+            <a
+              href="#apps"
+              data-i18n="nav.apps"
+              class="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
+            >
+              Web &amp; Apps
             </a>
             <a
               href="#contact"
@@ -475,6 +482,171 @@
                 </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- Websites & Apps Hub Section -->
+        <section id="apps" class="relative border-t border-white/[0.08] bg-[#040409]/85">
+          <div
+            class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/45 to-transparent"
+            aria-hidden="true"
+          ></div>
+
+          <div class="mx-auto max-w-[1200px] px-6 py-20 lg:py-26 space-y-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+              <div class="lg:col-span-7 space-y-4">
+                <p data-i18n="apps.kicker" class="text-xs font-semibold tracking-wide text-[#D8B4FE]">
+                  Studio Websites &amp; Apps Hub
+                </p>
+                <h2 data-i18n="apps.heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
+                  Our Websites &amp; Interactive Apps
+                </h2>
+              </div>
+              <div class="lg:col-span-5">
+                <p data-i18n="apps.intro" class="text-sm sm:text-base leading-relaxed text-slate-300">
+                  Access every official HalderTechLabs website and application from one place. Open any platform directly with a single click.
+                </p>
+              </div>
+            </div>
+
+            <!-- Filter & Add Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+              <div
+                role="group"
+                aria-label="Filter studio websites and apps"
+                class="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0D0D15]/90 p-1"
+              >
+                <button
+                  type="button"
+                  data-app-filter="all"
+                  data-i18n="apps.filters.all"
+                  class="app-filter-btn min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-[#9333EA] text-white"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  data-app-filter="website"
+                  data-i18n="apps.filters.website"
+                  class="app-filter-btn min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-400 hover:text-white"
+                >
+                  Websites
+                </button>
+                <button
+                  type="button"
+                  data-app-filter="app"
+                  data-i18n="apps.filters.app"
+                  class="app-filter-btn min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-400 hover:text-white"
+                >
+                  Apps
+                </button>
+              </div>
+
+              <button
+                type="button"
+                id="toggle-add-app-btn"
+                class="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-lg border border-[#A855F7]/40 bg-[#9333EA]/15 hover:bg-[#9333EA]/25 hover:border-[#C084FC]/60 text-xs font-semibold text-white transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+              >
+                <span id="toggle-add-app-text" data-i18n="apps.addBtn">+ Add Website / App</span>
+              </button>
+            </div>
+
+            <!-- Collapsible Add Website / App Form -->
+            <form
+              id="add-app-form"
+              novalidate
+              class="hidden relative overflow-hidden rounded-2xl border border-[#C084FC]/25 bg-[radial-gradient(ellipse_at_top,rgba(147,51,234,0.12),transparent_60%),linear-gradient(180deg,#141422_0%,#0A0A12_100%)] p-6 sm:p-7 space-y-5 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.9)]"
+            >
+              <h3 data-i18n="apps.formTitle" class="font-display text-lg font-bold text-white">
+                Add a Website or App Link
+              </h3>
+
+              <div
+                id="add-app-error-box"
+                role="alert"
+                class="hidden items-center gap-2.5 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs sm:text-sm text-rose-200"
+              >
+                <span id="add-app-error-text"></span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-4 space-y-1.5">
+                  <label for="hub-app-name" data-i18n="apps.nameLabel" class="block text-xs font-medium text-slate-300">
+                    Website / App Name
+                  </label>
+                  <input
+                    id="hub-app-name"
+                    type="text"
+                    placeholder="e.g., HalderTechLabs Web Portal"
+                    class="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                    required
+                  />
+                </div>
+
+                <div class="md:col-span-5 space-y-1.5">
+                  <label for="hub-app-url" data-i18n="apps.urlLabel" class="block text-xs font-medium text-slate-300">
+                    Website or App URL
+                  </label>
+                  <input
+                    id="hub-app-url"
+                    type="url"
+                    placeholder="https://example.com"
+                    class="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                    required
+                  />
+                </div>
+
+                <div class="md:col-span-3 space-y-1.5">
+                  <span data-i18n="apps.categoryLabel" class="block text-xs font-medium text-slate-300">
+                    Type
+                  </span>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      data-app-cat="website"
+                      data-i18n="apps.filters.website"
+                      class="app-cat-btn min-h-[44px] px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer border-[#A855F7] bg-[#9333EA]/20 text-white"
+                    >
+                      Websites
+                    </button>
+                    <button
+                      type="button"
+                      data-app-cat="app"
+                      data-i18n="apps.filters.app"
+                      class="app-cat-btn min-h-[44px] px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer border-white/12 bg-[#06060A] text-slate-400 hover:text-white"
+                    >
+                      Apps
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col md:flex-row md:items-end gap-4">
+                <div class="flex-1 space-y-1.5">
+                  <label for="hub-app-desc" data-i18n="apps.descLabel" class="block text-xs font-medium text-slate-300">
+                    Short Description (Optional)
+                  </label>
+                  <input
+                    id="hub-app-desc"
+                    type="text"
+                    placeholder="What visitors can do or use on this website or app..."
+                    class="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  id="save-app-btn"
+                  data-i18n="apps.saveBtn"
+                  class="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-xs sm:text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,51,234,0.55)] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Save to Hub
+                </button>
+              </div>
+            </form>
+
+            <!-- Websites & Apps Cards Container -->
+            <div id="apps-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
           </div>
         </section>
 
@@ -1216,6 +1388,7 @@
             <div class="flex flex-wrap items-center gap-6 text-xs text-slate-400">
               <a href="#top" data-i18n="nav.overview" class="hover:text-white transition-colors">Studio</a>
               <a href="#impact" data-i18n="nav.impact" class="hover:text-white transition-colors">Impact</a>
+              <a href="#apps" data-i18n="nav.apps" class="hover:text-white transition-colors">Web &amp; Apps</a>
               <a href="#contact" data-i18n="nav.contact" class="hover:text-white transition-colors">Contact</a>
               <a href="#about" data-i18n="nav.about" class="hover:text-white transition-colors">About Us</a>
               <span aria-hidden="true">·</span>
@@ -1353,9 +1526,29 @@
           en: {
             'nav.overview': 'Studio',
             'nav.impact': 'Impact',
+            'nav.apps': 'Web & Apps',
             'nav.contact': 'Contact',
             'nav.about': 'About Us',
             'nav.cta': 'Contact Us',
+            'apps.kicker': 'Studio Websites & Apps Hub',
+            'apps.heading': 'Our Websites & Interactive Apps',
+            'apps.intro':
+              'Access every official HalderTechLabs website and application from one place. Open any platform directly with a single click.',
+            'apps.filters.all': 'All',
+            'apps.filters.website': 'Websites',
+            'apps.filters.app': 'Apps',
+            'apps.addBtn': '+ Add Website / App',
+            'apps.closeAddBtn': 'Close Form',
+            'apps.formTitle': 'Add a Website or App Link',
+            'apps.nameLabel': 'Website / App Name',
+            'apps.urlLabel': 'Website or App URL',
+            'apps.categoryLabel': 'Type',
+            'apps.descLabel': 'Short Description (Optional)',
+            'apps.saveBtn': 'Save to Hub',
+            'apps.openBtn': 'Open Link',
+            'apps.copyBtn': 'Copy',
+            'apps.copiedBtn': 'Copied',
+            'apps.removeBtn': 'Remove',
             'hero.origin': 'Bogura, Bangladesh · Global Game Studio',
             'hero.headline': 'Crafting World-Class Gaming Experiences from Bangladesh to the Globe.',
             'hero.subheadline':
@@ -1452,9 +1645,29 @@
           bn: {
             'nav.overview': 'স্টুডিও',
             'nav.impact': 'অঙ্গীকার',
+            'nav.apps': 'ওয়েব ও অ্যাপস',
             'nav.contact': 'যোগাযোগ',
             'nav.about': 'আমাদের সম্পর্কে',
             'nav.cta': 'যোগাযোগ করুন',
+            'apps.kicker': 'স্টুডিও ওয়েবসাইট ও অ্যাপস হাব',
+            'apps.heading': 'আমাদের ওয়েবসাইট ও অ্যাপসসমূহ',
+            'apps.intro':
+              'HalderTechLabs-এর সব ওয়েবসাইট এবং অ্যাপসের লিংক এক জায়গায়। এখান থেকে যেকোনো ওয়েব বা অ্যাপ সরাসরি লিংক ওপেন করে ব্যবহার করুন।',
+            'apps.filters.all': 'সবগুলো',
+            'apps.filters.website': 'ওয়েবসাইট',
+            'apps.filters.app': 'অ্যাপস',
+            'apps.addBtn': '+ নতুন লিংক যোগ করুন',
+            'apps.closeAddBtn': 'বন্ধ করুন',
+            'apps.formTitle': 'নতুন ওয়েবসাইট বা অ্যাপের লিংক যুক্ত করুন',
+            'apps.nameLabel': 'ওয়েবসাইট বা অ্যাপের নাম',
+            'apps.urlLabel': 'ওয়েবসাইট বা অ্যাপ লিংক (URL)',
+            'apps.categoryLabel': 'ধরন',
+            'apps.descLabel': 'সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)',
+            'apps.saveBtn': 'হাবে সেভ করুন',
+            'apps.openBtn': 'ওপেন করুন',
+            'apps.copyBtn': 'কপি',
+            'apps.copiedBtn': 'কপি হয়েছে',
+            'apps.removeBtn': 'মুছুন',
             'hero.origin': 'বগুড়া, বাংলাদেশ · গ্লোবাল গেম স্টুডিও',
             'hero.headline':
               'বাংলাদেশ থেকে বিশ্বমঞ্চে: আমাদের লক্ষ্য গ্লোবাল গেমিং ইন্ডাস্ট্রিতে নেতৃত্ব দেওয়া।',
@@ -1558,6 +1771,9 @@
             'contact-phone': '+880 1XXX-XXXXXX',
             'contact-portfolio': 'https://artstation.com/yourname or linkedin.com/in/...',
             'contact-message': 'Tell us about your skills, past games, or partnership goals...',
+            'hub-app-name': 'e.g., HalderTechLabs Web Portal',
+            'hub-app-url': 'https://example.com',
+            'hub-app-desc': 'What visitors can do or use on this website or app...',
           },
           bn: {
             'contact-name': 'যেমন: রফিকুল ইসলাম',
@@ -1565,6 +1781,9 @@
             'contact-phone': '+880 1XXX-XXXXXX',
             'contact-portfolio': 'https://artstation.com/... অথবা linkedin.com/in/...',
             'contact-message': 'আপনার দক্ষতা, পূর্বের কাজ অথবা অংশীদারিত্বের লক্ষ্য সম্পর্কে লিখুন...',
+            'hub-app-name': 'যেমন: HalderTechLabs ওয়েব পোর্টাল',
+            'hub-app-url': 'https://example.com',
+            'hub-app-desc': 'এই ওয়েবসাইট বা অ্যাপে কী কী ব্যবহার করা যাবে তা লিখুন...',
           },
         };
 
@@ -2069,6 +2288,304 @@
             } catch (e) {}
           });
         }
+
+        const LOCAL_APPS_KEY = 'haldertechlabs_custom_apps_v1';
+        const DEFAULT_APPS = [
+          {
+            id: 'study-tracker',
+            name: 'Study tracker',
+            url: 'https://study-tracker-git-main-halder-techlabs.vercel.app/',
+            category: 'website',
+            description:
+              'Interactive study progress, routine, and focus tracker website by HalderTechLabs — open link to start using it.',
+            builtIn: true,
+          },
+        ];
+
+        let customApps = [];
+        try {
+          const cached = localStorage.getItem(LOCAL_APPS_KEY);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed)) customApps = parsed;
+          }
+        } catch (e) {}
+
+        let currentAppFilter = 'all';
+        let newAppCategory = 'website';
+        let showAddAppForm = false;
+
+        const appsGrid = document.getElementById('apps-grid');
+        const toggleAddAppBtn = document.getElementById('toggle-add-app-btn');
+        const toggleAddAppText = document.getElementById('toggle-add-app-text');
+        const addAppForm = document.getElementById('add-app-form');
+        const addAppErrorBox = document.getElementById('add-app-error-box');
+        const addAppErrorText = document.getElementById('add-app-error-text');
+
+        function extractHost(rawUrl) {
+          try {
+            return new URL(rawUrl).hostname.replace(/^www\./i, '');
+          } catch {
+            return rawUrl;
+          }
+        }
+
+        function isSafeHttpUrl(rawUrl) {
+          try {
+            const u = new URL(rawUrl);
+            return u.protocol === 'http:' || u.protocol === 'https:';
+          } catch {
+            return false;
+          }
+        }
+
+        function renderAppsGrid() {
+          if (!appsGrid) return;
+          appsGrid.innerHTML = '';
+
+          const allItems = DEFAULT_APPS.concat(customApps);
+          const visibleItems =
+            currentAppFilter === 'all'
+              ? allItems
+              : allItems.filter(function (item) {
+                  return item.category === currentAppFilter;
+                });
+
+          if (visibleItems.length === 0) {
+            const emptyBox = document.createElement('div');
+            emptyBox.className =
+              'md:col-span-2 lg:col-span-3 rounded-2xl border border-white/[0.09] bg-[#0B0B13]/80 p-10 text-center text-sm text-slate-400';
+            emptyBox.textContent =
+              currentLang === 'en'
+                ? 'No links in this category yet. Click "+ Add Website / App" above to publish your link here.'
+                : 'এই ক্যাটাগরিতে এখনো কোনো লিংক যোগ করা হয়নি। উপরের "+ নতুন লিংক যোগ করুন" বাটনে ক্লিক করে লিংক যুক্ত করুন।';
+            appsGrid.appendChild(emptyBox);
+            return;
+          }
+
+          visibleItems.forEach(function (item, idx) {
+            const card = document.createElement('div');
+            card.className =
+              'group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#F5E6D3]/30 bg-[radial-gradient(ellipse_at_top,rgba(245,230,211,0.13),transparent_58%),linear-gradient(180deg,#5A1024_0%,#2A0610_100%)] p-6 sm:p-7 shadow-[0_24px_60px_-24px_rgba(42,6,16,0.92)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5E6D3]/55';
+
+            const topSheen = document.createElement('div');
+            topSheen.className =
+              'pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#F5E6D3]/65 group-hover:via-[#FFF4E4]/90 to-transparent transition-colors';
+            topSheen.setAttribute('aria-hidden', 'true');
+            card.appendChild(topSheen);
+
+            const topContent = document.createElement('div');
+            topContent.className = 'space-y-4';
+
+            const metaRow = document.createElement('div');
+            metaRow.className = 'flex items-center gap-2.5';
+
+            const numSpan = document.createElement('span');
+            numSpan.className = 'font-mono text-xs font-semibold text-[#F5E6D3] tabular-nums';
+            numSpan.textContent = String(idx + 1).padStart(2, '0') + '.';
+
+            const catSpan = document.createElement('span');
+            catSpan.className = 'text-xs font-medium text-[#E4CEB4] truncate';
+            catSpan.textContent =
+              item.category === 'website'
+                ? currentLang === 'en'
+                  ? 'Official Website'
+                  : 'ওয়েবসাইট'
+                : currentLang === 'en'
+                ? 'Interactive App'
+                : 'অ্যাপ';
+
+            const hairline = document.createElement('span');
+            hairline.className = 'h-px flex-1 bg-gradient-to-r from-[#F5E6D3]/45 to-transparent';
+
+            metaRow.appendChild(numSpan);
+            metaRow.appendChild(catSpan);
+            metaRow.appendChild(hairline);
+
+            const titleWrap = document.createElement('div');
+            const titleEl = document.createElement('h3');
+            titleEl.className = 'font-display text-xl font-bold tracking-tight text-[#FFF8EE] [text-wrap:balance]';
+            titleEl.textContent = item.name;
+            const hostEl = document.createElement('p');
+            hostEl.className = 'mt-1 font-mono text-xs text-[#EAD7BE] truncate';
+            hostEl.textContent = extractHost(item.url);
+            titleWrap.appendChild(titleEl);
+            titleWrap.appendChild(hostEl);
+
+            const descEl = document.createElement('p');
+            descEl.className = 'text-sm leading-relaxed text-[#EFE0CE]';
+            descEl.textContent =
+              item.description ||
+              (currentLang === 'en'
+                ? 'Official HalderTechLabs web platform ready to open and use.'
+                : 'HalderTechLabs-এর অফিসিয়াল ওয়েব প্ল্যাটফর্ম—ওপেন করে সরাসরি ব্যবহার করুন।');
+
+            topContent.appendChild(metaRow);
+            topContent.appendChild(titleWrap);
+            topContent.appendChild(descEl);
+
+            const actionRow = document.createElement('div');
+            actionRow.className = 'mt-6 pt-4 border-t border-[#F5E6D3]/15 flex flex-wrap items-center gap-2';
+
+            const openLink = document.createElement('a');
+            openLink.setAttribute('href', isSafeHttpUrl(item.url) ? item.url : '#');
+            openLink.setAttribute('target', '_blank');
+            openLink.setAttribute('rel', 'noopener noreferrer');
+            openLink.className =
+              'inline-flex items-center justify-center gap-2 min-h-[42px] flex-1 px-4 py-2 rounded-lg border border-[#FFF4E4]/40 bg-gradient-to-b from-[#FAF0E1] to-[#E6CEAF] hover:from-[#FFFFFF] hover:to-[#F3DFC4] text-xs font-bold text-[#3B0816] shadow-[0_10px_24px_-8px_rgba(245,230,211,0.38)] transition-all whitespace-nowrap';
+            openLink.textContent = TRANSLATIONS[currentLang]['apps.openBtn'];
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className =
+              'inline-flex items-center justify-center min-h-[42px] px-3 rounded-lg border border-[#F5E6D3]/22 bg-[#F5E6D3]/[0.07] hover:bg-[#F5E6D3]/16 text-xs text-[#F5E6D3] hover:text-[#FFF8EE] transition-colors cursor-pointer whitespace-nowrap';
+            copyBtn.textContent = TRANSLATIONS[currentLang]['apps.copyBtn'];
+            copyBtn.addEventListener('click', async function () {
+              try {
+                if (navigator.clipboard && window.isSecureContext) {
+                  await navigator.clipboard.writeText(item.url);
+                }
+                copyBtn.textContent = TRANSLATIONS[currentLang]['apps.copiedBtn'];
+                setTimeout(function () {
+                  copyBtn.textContent = TRANSLATIONS[currentLang]['apps.copyBtn'];
+                }, 1800);
+              } catch (e) {}
+            });
+
+            actionRow.appendChild(openLink);
+            actionRow.appendChild(copyBtn);
+
+            if (!item.builtIn) {
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className =
+                'inline-flex items-center justify-center min-h-[42px] px-3 rounded-lg border border-[#F5E6D3]/22 bg-[#F5E6D3]/[0.07] hover:bg-rose-950/50 hover:border-rose-300/40 text-xs text-[#E4CEB4] hover:text-white transition-colors cursor-pointer whitespace-nowrap';
+              delBtn.textContent = TRANSLATIONS[currentLang]['apps.removeBtn'];
+              delBtn.addEventListener('click', function () {
+                customApps = customApps.filter(function (c) {
+                  return c.id !== item.id;
+                });
+                try {
+                  localStorage.setItem(LOCAL_APPS_KEY, JSON.stringify(customApps));
+                } catch (e) {}
+                renderAppsGrid();
+              });
+              actionRow.appendChild(delBtn);
+            }
+
+            card.appendChild(topContent);
+            card.appendChild(actionRow);
+            appsGrid.appendChild(card);
+          });
+        }
+
+        document.querySelectorAll('.app-filter-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const nextFilter = btn.getAttribute('data-app-filter') || 'all';
+            currentAppFilter = nextFilter;
+            document.querySelectorAll('.app-filter-btn').forEach(function (b) {
+              const active = b.getAttribute('data-app-filter') === nextFilter;
+              b.className =
+                'app-filter-btn min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ' +
+                (active ? 'bg-[#9333EA] text-white' : 'text-slate-400 hover:text-white');
+            });
+            renderAppsGrid();
+          });
+        });
+
+        document.querySelectorAll('.app-cat-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            newAppCategory = btn.getAttribute('data-app-cat') === 'app' ? 'app' : 'website';
+            document.querySelectorAll('.app-cat-btn').forEach(function (b) {
+              const selected = b.getAttribute('data-app-cat') === newAppCategory;
+              b.className =
+                'app-cat-btn min-h-[44px] px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ' +
+                (selected
+                  ? 'border-[#A855F7] bg-[#9333EA]/20 text-white'
+                  : 'border-white/12 bg-[#06060A] text-slate-400 hover:text-white');
+            });
+          });
+        });
+
+        if (toggleAddAppBtn && addAppForm) {
+          toggleAddAppBtn.addEventListener('click', function () {
+            showAddAppForm = !showAddAppForm;
+            addAppForm.classList.toggle('hidden', !showAddAppForm);
+            if (toggleAddAppText) {
+              toggleAddAppText.textContent = showAddAppForm
+                ? TRANSLATIONS[currentLang]['apps.closeAddBtn']
+                : TRANSLATIONS[currentLang]['apps.addBtn'];
+            }
+          });
+        }
+
+        if (addAppForm) {
+          addAppForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            const nameVal = (document.getElementById('hub-app-name')?.value || '').trim();
+            const urlVal = (document.getElementById('hub-app-url')?.value || '').trim();
+            const descVal = (document.getElementById('hub-app-desc')?.value || '').trim();
+
+            if (nameVal.length < 2) {
+              if (addAppErrorBox && addAppErrorText) {
+                addAppErrorText.textContent =
+                  currentLang === 'en'
+                    ? 'Please enter a website or app name (at least 2 characters).'
+                    : 'অনুগ্রহ করে ওয়েবসাইট বা অ্যাপের নাম লিখুন (কমপক্ষে ২ অক্ষর)।';
+                addAppErrorBox.classList.remove('hidden');
+                addAppErrorBox.classList.add('flex');
+              }
+              return;
+            }
+
+            if (!isSafeHttpUrl(urlVal)) {
+              if (addAppErrorBox && addAppErrorText) {
+                addAppErrorText.textContent =
+                  currentLang === 'en'
+                    ? 'Please enter a valid URL starting with http:// or https://'
+                    : 'অনুগ্রহ করে http:// বা https:// দিয়ে শুরু সঠিক লিংক দিন।';
+                addAppErrorBox.classList.remove('hidden');
+                addAppErrorBox.classList.add('flex');
+              }
+              return;
+            }
+
+            if (addAppErrorBox) {
+              addAppErrorBox.classList.add('hidden');
+              addAppErrorBox.classList.remove('flex');
+            }
+
+            customApps.push({
+              id: 'local-' + Date.now(),
+              name: nameVal,
+              url: urlVal,
+              category: newAppCategory,
+              description: descVal,
+            });
+            try {
+              localStorage.setItem(LOCAL_APPS_KEY, JSON.stringify(customApps));
+            } catch (e) {}
+
+            addAppForm.reset();
+            showAddAppForm = false;
+            addAppForm.classList.add('hidden');
+            if (toggleAddAppText) {
+              toggleAddAppText.textContent = TRANSLATIONS[currentLang]['apps.addBtn'];
+            }
+            renderAppsGrid();
+          });
+        }
+
+        const origApplyLanguage = applyLanguage;
+        applyLanguage = function (lang) {
+          origApplyLanguage(lang);
+          if (toggleAddAppText) {
+            toggleAddAppText.textContent = showAddAppForm
+              ? TRANSLATIONS[lang]['apps.closeAddBtn']
+              : TRANSLATIONS[lang]['apps.addBtn'];
+          }
+          renderAppsGrid();
+        };
 
         applyLanguage('en');
         setTopic('job');

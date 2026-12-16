@@ -3,6 +3,7 @@ import {
   AlertCircle,
   AppWindow,
   ArrowRight,
+  ArrowUpRight,
   Briefcase,
   Check,
   CheckCircle2,
@@ -22,7 +23,6 @@ import {
 import { motion, MotionConfig } from 'motion/react';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { BrandMark } from './components/BrandMark';
-import { StudioVideoPlayer } from './components/StudioVideoPlayer';
 import {
   APPS_COPY,
   DEFAULT_STUDIO_APPS,
@@ -56,6 +56,7 @@ export default function App() {
   const [scope, setScope] = useState(STUDIO_COPY.contactForm.scopes[0].value);
   const [portfolioUrl, setPortfolioUrl] = useState('');
   const [message, setMessage] = useState('');
+  const [heroVisualError, setHeroVisualError] = useState(false);
   const [portraitError, setPortraitError] = useState(false);
   const [aboutPhotoErrors, setAboutPhotoErrors] = useState<Record<string, boolean>>({});
   const [copiedAddress, setCopiedAddress] = useState(false);
@@ -265,6 +266,20 @@ export default function App() {
     }
   };
 
+  const handleApplyForPendingRole = (pendingRole: (typeof STUDIO_COPY.aboutSection.pendingRoles)[number]) => {
+    setSubmittedInquiry(null);
+    setFormError(null);
+    setTopic(pendingRole.topic);
+    setRole(pendingRole.roleValue);
+    const contactEl = document.getElementById('contact');
+    if (contactEl) {
+      contactEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    window.setTimeout(() => {
+      document.getElementById('contact-name')?.focus();
+    }, 350);
+  };
+
   const buildGmailComposeUrl = (params: {
     senderName: string;
     senderEmail: string;
@@ -274,7 +289,7 @@ export default function App() {
     portfolio: string;
     bodyMessage: string;
   }) => {
-    const subject = `HalderTechLabs Inquiry: ${params.topicLabel} — ${params.senderName}`;
+    const subject = `Krelqon Inquiry: ${params.topicLabel} — ${params.senderName}`;
     const body = [
       `Name: ${params.senderName}`,
       `Email: ${params.senderEmail}`,
@@ -439,7 +454,7 @@ export default function App() {
               details: detailLabel,
               portfolio: trimmedPortfolio || 'Not provided',
               message: trimmedMessage,
-              _subject: `HalderTechLabs Inquiry: ${topicLabel} — ${trimmedName}`,
+              _subject: `Krelqon Inquiry: ${topicLabel} — ${trimmedName}`,
               _replyto: trimmedEmail,
               _template: 'table',
               _captcha: 'false',
@@ -639,17 +654,17 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 2-Column Hero Split with items-stretch */}
+              {/* 2-Column Editorial Hero Split */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
                 <motion.div
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
-                  className="lg:col-span-6 flex flex-col justify-center space-y-6"
+                  className="lg:col-span-7 flex flex-col justify-center space-y-6 pt-1"
                 >
                   <h1
-                    className="font-display font-bold tracking-[-0.025em] leading-[1.18] pb-1 bg-gradient-to-b from-white via-[#F5F3FF] to-[#D8B4FE]/90 bg-clip-text text-transparent [text-wrap:balance]"
-                    style={{ fontSize: 'clamp(2.25rem, 3.85vw, 3.6rem)' }}
+                    className="font-display font-bold tracking-[-0.028em] leading-[1.13] pb-1 bg-gradient-to-b from-white via-[#FBF7FF] to-[#EAD7BE]/95 bg-clip-text text-transparent [text-wrap:balance]"
+                    style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.7rem)' }}
                   >
                     {STUDIO_COPY.hero.headline[language]}
                   </h1>
@@ -661,7 +676,7 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-4 pt-2">
                     <a
                       href="#impact"
-                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#C084FC]/30 bg-gradient-to-b from-[#A855F7] to-[#7E22CE] hover:from-[#9333EA] hover:to-[#6B21A8] text-sm font-semibold text-white shadow-[0_14px_36px_-8px_rgba(147,51,234,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#E9D5FF]/35 bg-gradient-to-b from-[#A855F7] to-[#7E22CE] hover:from-[#9333EA] hover:to-[#6B21A8] text-sm font-semibold text-white shadow-[0_14px_38px_-8px_rgba(147,51,234,0.68),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
                     >
                       <span>{STUDIO_COPY.hero.primaryCta[language]}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -669,36 +684,91 @@ export default function App() {
 
                     <a
                       href="#contact"
-                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] hover:border-[#C084FC]/45 text-sm font-semibold text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#EAD7BE]/25 bg-[#EAD7BE]/[0.04] hover:bg-[#EAD7BE]/[0.1] hover:border-[#EAD7BE]/45 text-sm font-semibold text-[#F5E6D3] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
                     >
                       <span>{STUDIO_COPY.hero.secondaryCta[language]}</span>
                     </a>
                   </div>
                 </motion.div>
 
+                {/* Architectural Studio Showcase Visual */}
                 <motion.div
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT_EXPO }}
-                  className="lg:col-span-6 flex"
+                  className="lg:col-span-5 flex"
                 >
-                  <StudioVideoPlayer />
+                  <div className="group relative w-full h-full min-h-[280px] rounded-[20px] border border-white/[0.15] bg-gradient-to-b from-[#171726]/95 to-[#08080F]/95 p-1.5 shadow-[0_32px_96px_-22px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.14)]">
+                    <div
+                      className="pointer-events-none absolute inset-x-10 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/65 to-transparent"
+                      aria-hidden="true"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-x-14 bottom-0 z-10 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
+                      aria-hidden="true"
+                    />
+
+                    <div className="relative w-full h-full aspect-[4/3] lg:aspect-auto rounded-[14px] border border-white/[0.08] bg-[#07070D] overflow-hidden">
+                      {!heroVisualError ? (
+                        <img
+                          src="/src/assets/images/hero_krelqon_studio_1797416808938.jpg"
+                          alt={
+                            language === 'en'
+                              ? 'Krelqon interactive game development studio workspace in dark obsidian and warm bronze light'
+                              : 'আধুনিক গেম ডেভেলপমেন্ট স্টুডিও ওয়ার্কস্পেস — Krelqon'
+                          }
+                          referrerPolicy="no-referrer"
+                          onError={() => setHeroVisualError(true)}
+                          className="h-full w-full object-cover object-center contrast-[1.04] saturate-[1.04] transition-transform duration-700 group-hover:scale-[1.025]"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.16),transparent_65%)]">
+                          <BrandMark className="w-12 h-12 mb-3" />
+                          <p className="font-display text-lg font-bold tracking-wide text-white">
+                            {STUDIO_COPY.brandName}
+                          </p>
+                          <p className="mt-1 text-xs text-[#EAD7BE]">
+                            {STUDIO_COPY.tagline}
+                          </p>
+                        </div>
+                      )}
+
+                      <div
+                        className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-white/10"
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050509]/92 via-[#050509]/45 to-transparent"
+                        aria-hidden="true"
+                      />
+                      <div className="pointer-events-none absolute inset-x-4 bottom-3.5 flex items-center justify-between gap-3">
+                        <span className="font-display text-xs font-semibold tracking-wide text-[#FFF7ED]">
+                          {STUDIO_COPY.brandName}
+                        </span>
+                        <span className="font-mono text-[11px] font-medium text-[#EAD7BE]/90 truncate">
+                          {language === 'en'
+                            ? 'Bogura Studio · Interactive Worlds'
+                            : 'বগুড়া স্টুডিও · গ্লোবাল গেমস'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </motion.div>
               </div>
 
               {/* Full-width 4-Column Studio Snapshot Row below the hero split */}
-              <div className="relative mt-16 overflow-hidden rounded-2xl border border-white/[0.11] bg-gradient-to-b from-[#12121D]/85 to-[#090910]/90 backdrop-blur-xl shadow-[0_24px_70px_-28px_rgba(0,0,0,0.9)]">
+              <div className="relative mt-14 overflow-hidden rounded-2xl border border-white/[0.12] bg-[radial-gradient(ellipse_at_top,rgba(234,215,190,0.06),transparent_60%),linear-gradient(180deg,#12121D_0%,#08080F_100%)] backdrop-blur-xl shadow-[0_24px_70px_-28px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.09)]">
                 <div
-                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/45 to-transparent"
+                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/55 via-[#D8B4FE]/60 to-transparent"
                   aria-hidden="true"
                 />
                 <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
                   {STUDIO_COPY.hero.snapshot.map((stat, idx) => (
                     <div
                       key={idx}
-                      className="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-white/[0.02]"
+                      className="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-white/[0.025]"
                     >
-                      <div className="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-[#D8B4FE] bg-clip-text text-transparent tabular-nums">
+                      <div className="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#FFF7ED] to-[#EAD7BE] bg-clip-text text-transparent tabular-nums">
                         {stat.value}
                       </div>
                       <div className="mt-1.5 text-xs sm:text-sm text-slate-400">
@@ -713,16 +783,16 @@ export default function App() {
 
           {/* Global Impact & Commitment to Bangladesh */}
           <section id="impact" className="relative border-t border-white/[0.08] bg-[#07070D]/70 backdrop-blur-sm">
-            {/* Top subtle violet hairline accent */}
+            {/* Top subtle champagne-to-violet hairline accent */}
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/35 via-[#A855F7]/40 to-transparent"
               aria-hidden="true"
             />
 
             <div className="mx-auto max-w-[1200px] px-6 py-20 lg:py-28 space-y-12">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                 <div className="lg:col-span-7 space-y-4">
-                  <p className="text-xs font-semibold tracking-wide text-[#D8B4FE]">
+                  <p className="text-xs font-semibold tracking-wide text-[#EAD7BE]">
                     {STUDIO_COPY.impactSection.kicker[language]}
                   </p>
                   <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
@@ -736,41 +806,87 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {IMPACT_PILLARS.map((pillar, index) => (
-                  <motion.div
-                    key={pillar.number}
-                    initial={{ opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{
-                      duration: 0.4,
-                      delay: index * 0.06,
-                      ease: EASE_OUT_EXPO,
-                    }}
-                    className="group relative overflow-hidden rounded-2xl border border-white/[0.1] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.09),transparent_55%),linear-gradient(180deg,#141422_0%,#0B0B13_100%)] p-7 sm:p-8 space-y-4 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C084FC]/45"
-                  >
-                    <div
-                      className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 group-hover:via-[#E9D5FF]/70 to-transparent transition-colors"
-                      aria-hidden="true"
-                    />
+              {/* Asymmetric Architectural Bento Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                {/* Marquee Pillar 01 */}
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
+                  className="group relative lg:col-span-6 flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.13] bg-[radial-gradient(ellipse_at_top_left,rgba(234,215,190,0.12),transparent_50%),radial-gradient(ellipse_at_bottom_right,rgba(168,85,247,0.14),transparent_55%),linear-gradient(155deg,#171727_0%,#0B0B13_100%)] p-7 sm:p-9 shadow-[0_28px_72px_-26px_rgba(0,0,0,0.94),inset_0_1px_0_rgba(255,255,255,0.1)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#EAD7BE]/45"
+                >
+                  <div
+                    className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/65 group-hover:via-[#FFF4E4]/90 to-transparent transition-colors"
+                    aria-hidden="true"
+                  />
+                  <div className="space-y-5">
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-xs font-semibold text-[#D8B4FE] tabular-nums">
-                        {pillar.number}.
+                      <span className="font-mono text-xs font-semibold text-[#EAD7BE] tabular-nums">
+                        {IMPACT_PILLARS[0].number}.
                       </span>
                       <span
-                        className="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent"
+                        className="h-px flex-1 bg-gradient-to-r from-[#EAD7BE]/40 to-transparent"
                         aria-hidden="true"
                       />
                     </div>
-                    <h3 className="font-display text-xl font-bold tracking-tight text-white">
-                      {pillar.title[language]}
+                    <h3 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight leading-snug text-white">
+                      {IMPACT_PILLARS[0].title[language]}
                     </h3>
-                    <p className="text-sm leading-relaxed text-slate-300">
-                      {pillar.description[language]}
+                    <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                      {IMPACT_PILLARS[0].description[language]}
                     </p>
-                  </motion.div>
-                ))}
+                  </div>
+
+                  <div className="mt-8 pt-4 border-t border-white/[0.08] flex items-center justify-between gap-4 text-xs text-slate-400">
+                    <span>
+                      {language === 'en'
+                        ? 'International Storefronts & Digital Exports'
+                        : 'আন্তর্জাতিক স্টোরফ্রন্ট ও ডিজিটাল রপ্তানি'}
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold text-[#EAD7BE]">
+                      PC · Console · Mobile
+                    </span>
+                  </div>
+                </motion.div>
+
+                {/* Pillars 02 & 03 stacked cleanly for balanced editorial rhythm */}
+                <div className="lg:col-span-6 flex flex-col gap-6">
+                  {IMPACT_PILLARS.slice(1).map((pillar, index) => (
+                    <motion.div
+                      key={pillar.number}
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{
+                        duration: 0.4,
+                        delay: (index + 1) * 0.06,
+                        ease: EASE_OUT_EXPO,
+                      }}
+                      className="group relative flex-1 overflow-hidden rounded-2xl border border-white/[0.11] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.1),transparent_55%),linear-gradient(180deg,#141422_0%,#0A0A12_100%)] p-7 sm:p-8 space-y-3.5 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C084FC]/45"
+                    >
+                      <div
+                        className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 group-hover:via-[#E9D5FF]/70 to-transparent transition-colors"
+                        aria-hidden="true"
+                      />
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-xs font-semibold text-[#D8B4FE] tabular-nums">
+                          {pillar.number}.
+                        </span>
+                        <span
+                          className="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <h3 className="font-display text-xl font-bold tracking-tight text-white">
+                        {pillar.title[language]}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-slate-300">
+                        {pillar.description[language]}
+                      </p>
+                    </motion.div>
+                  ))}
+                </div>
               </div>
             </div>
           </section>
@@ -1024,8 +1140,8 @@ export default function App() {
                           <p className="text-sm leading-relaxed text-[#EFE0CE]">
                             {appItem.description ||
                               (language === 'en'
-                                ? 'Official HalderTechLabs web platform ready to open and use.'
-                                : 'HalderTechLabs-এর অফিসিয়াল ওয়েব প্ল্যাটফর্ম—ওপেন করে সরাসরি ব্যবহার করুন।')}
+                                ? 'Official Krelqon web platform ready to open and use.'
+                                : 'Krelqon-এর অফিসিয়াল ওয়েব প্ল্যাটফর্ম—ওপেন করে সরাসরি ব্যবহার করুন।')}
                           </p>
                         </div>
 
@@ -1151,8 +1267,8 @@ export default function App() {
                           src="/src/assets/images/founder_pointing_black_1796032833680.jpg"
                           alt={
                             language === 'en'
-                              ? 'HalderTechLabs founder pointing directly toward the Job and Partnership application box'
-                              : 'চাকরি ও অংশীদারিত্বের আবেদন ফরমের দিকে নির্দেশ করছেন HalderTechLabs-এর প্রতিষ্ঠাতা'
+                              ? 'Krelqon founder pointing directly toward the Job and Partnership application box'
+                              : 'চাকরি ও অংশীদারিত্বের আবেদন ফরমের দিকে নির্দেশ করছেন Krelqon-এর প্রতিষ্ঠাতা'
                           }
                           referrerPolicy="no-referrer"
                           onError={() => setPortraitError(true)}
@@ -1163,7 +1279,7 @@ export default function App() {
                       <div className="flex aspect-[4/5] w-full flex-col items-center justify-center p-6 text-center">
                         <BrandMark className="w-10 h-10 mb-3" />
                         <p className="font-display text-base font-semibold text-white">
-                          HalderTechLabs
+                          Krelqon
                         </p>
                         <p className="mt-1 text-xs text-slate-400">
                           {language === 'en' ? 'Bogura, Bangladesh' : 'বগুড়া, বাংলাদেশ'}
@@ -1208,9 +1324,9 @@ export default function App() {
                 </div>
 
                 {/* Right: Validated Contact Form with Tactile Job & Partnership Selector */}
-                <div className="relative overflow-hidden lg:col-span-7 rounded-2xl border border-white/[0.12] bg-[radial-gradient(ellipse_at_top,rgba(147,51,234,0.1),transparent_55%),linear-gradient(180deg,#131320_0%,#090910_100%)] p-6 sm:p-8 shadow-[0_30px_90px_-28px_rgba(0,0,0,0.92)]">
+                <div className="relative overflow-hidden lg:col-span-7 rounded-2xl border border-white/[0.14] bg-[radial-gradient(ellipse_at_top,rgba(234,215,190,0.08),transparent_50%),radial-gradient(ellipse_at_bottom_right,rgba(147,51,234,0.12),transparent_55%),linear-gradient(180deg,#151524_0%,#090910_100%)] p-6 sm:p-8 shadow-[0_32px_96px_-26px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.1)]">
                   <div
-                    className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/55 to-transparent"
+                    className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/65 via-[#E9D5FF]/60 to-transparent"
                     aria-hidden="true"
                   />
 
@@ -1561,7 +1677,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="mx-auto max-w-[800px] grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="max-w-[600px]">
                 {STUDIO_COPY.aboutSection.members.map((member, index) => (
                   <motion.div
                     key={member.id}
@@ -1573,126 +1689,208 @@ export default function App() {
                       delay: index * 0.08,
                       ease: EASE_OUT_EXPO,
                     }}
-                    className="group relative overflow-hidden rounded-2xl border border-white/[0.13] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.14),transparent_58%),linear-gradient(180deg,#151524_0%,#090910_100%)] p-4 sm:p-5 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.95)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C084FC]/55 hover:shadow-[0_32px_90px_-24px_rgba(147,51,234,0.36)]"
+                    className="group relative overflow-hidden rounded-2xl border border-white/[0.15] bg-[radial-gradient(ellipse_at_top_left,rgba(192,132,252,0.18),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(253,230,138,0.06),transparent_50%),linear-gradient(145deg,#171728_0%,#0B0B14_55%,#07070D_100%)] p-3.5 sm:p-4 shadow-[0_28px_72px_-22px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D8B4FE]/55 hover:shadow-[0_32px_84px_-22px_rgba(147,51,234,0.42),inset_0_1px_0_rgba(255,255,255,0.2)]"
                   >
                     <div
-                      className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/65 to-transparent"
+                      className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/75 group-hover:via-[#FDE68A]/75 to-transparent transition-colors duration-300"
                       aria-hidden="true"
                     />
                     <div
-                      className="pointer-events-none absolute inset-x-14 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9333EA]/35 to-transparent"
+                      className="pointer-events-none absolute inset-x-14 bottom-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
                       aria-hidden="true"
                     />
 
-                    {/* Studio Gallery Portrait Frame */}
-                    {member.photo && !aboutPhotoErrors[member.id] ? (
-                      <div className="relative mb-4 h-72 sm:h-80 w-full overflow-hidden rounded-xl border border-white/[0.12] bg-[#050509] shadow-[0_18px_45px_-18px_rgba(147,51,234,0.5)]">
-                        <div
-                          className="pointer-events-none absolute inset-x-8 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
-                          aria-hidden="true"
-                        />
-                        <img
-                          src={member.photo}
-                          alt={member.name[language]}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
-                          }
-                          className="h-full w-full object-cover object-[50%_42%] contrast-[1.03] saturate-[1.04] transition-transform duration-500 group-hover:scale-[1.025]"
-                        />
-                        <div
-                          className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/10"
-                          aria-hidden="true"
-                        />
-                        <div
-                          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#090910]/90 via-[#090910]/30 to-transparent"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    ) : (
-                      <div className="mb-4 flex h-72 sm:h-80 w-full items-center justify-center rounded-xl border border-white/10 bg-[#050509] text-[#C084FC]">
-                        <User className="w-10 h-10" />
-                      </div>
-                    )}
+                    <div className="flex flex-col sm:flex-row items-stretch gap-4">
+                      {/* Left: Compact Museum-Grade Portrait Frame */}
+                      {member.photo && !aboutPhotoErrors[member.id] ? (
+                        <div className="relative h-56 sm:h-auto sm:min-h-[214px] w-full sm:w-[168px] xl:w-[184px] shrink-0 overflow-hidden rounded-xl border border-white/[0.16] bg-[#050509] shadow-[0_18px_42px_-16px_rgba(147,51,234,0.55),inset_0_1px_0_rgba(255,255,255,0.16)]">
+                          <div
+                            className="pointer-events-none absolute inset-x-6 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
+                            aria-hidden="true"
+                          />
+                          <img
+                            src={member.photo}
+                            alt={member.name[language]}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
+                            }
+                            className="h-full w-full object-cover object-[50%_30%] contrast-[1.05] saturate-[1.06] transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                          <div
+                            className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/12"
+                            aria-hidden="true"
+                          />
+                          <div
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#05050A]/92 via-[#05050A]/38 to-transparent"
+                            aria-hidden="true"
+                          />
+                          <div className="pointer-events-none absolute inset-x-2.5 bottom-2 flex items-center gap-1.5">
+                            <span className="font-mono text-[10px] font-semibold tracking-wider text-[#F5E6D3] tabular-nums">
+                              0{index + 1}
+                            </span>
+                            <span className="text-[10px] text-white/45" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="font-display text-[10px] font-semibold tracking-wide text-white/90">
+                              {STUDIO_COPY.brandName}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex h-56 sm:h-auto sm:min-h-[214px] w-full sm:w-[168px] xl:w-[184px] shrink-0 items-center justify-center rounded-xl border border-white/14 bg-[#050509] text-[#C084FC]">
+                          <User className="w-8 h-8" />
+                        </div>
+                      )}
 
-                    {/* Executive Role & Identity Header */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <BrandMark className="w-3.5 h-3.5 shrink-0" />
-                        <p className="font-display text-[11px] font-semibold tracking-[0.12em] uppercase bg-gradient-to-r from-[#F5E8FF] via-[#D8B4FE] to-[#A855F7] bg-clip-text text-transparent truncate">
-                          {member.role[language]}
-                        </p>
-                        <span
-                          className="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent"
-                          aria-hidden="true"
-                        />
-                        <span className="font-mono text-[10px] font-medium text-slate-500 tabular-nums shrink-0">
-                          0{index + 1}
-                        </span>
+                      {/* Right: Compact Executive Information */}
+                      <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <BrandMark className="w-3.5 h-3.5 shrink-0" />
+                            <p className="font-display text-[11px] font-semibold tracking-wide bg-gradient-to-r from-[#FFF4E4] via-[#E9D5FF] to-[#C084FC] bg-clip-text text-transparent truncate">
+                              {member.role[language]}
+                            </p>
+                            <span
+                              className="h-px flex-1 bg-gradient-to-r from-[#D8B4FE]/40 to-transparent"
+                              aria-hidden="true"
+                            />
+                            <span className="font-mono text-[10px] font-semibold text-[#EAD7BE]/75 tabular-nums shrink-0">
+                              0{index + 1}
+                            </span>
+                          </div>
+                          <h3 className="font-display text-xl sm:text-[22px] font-bold tracking-tight leading-[1.2] bg-gradient-to-r from-white via-[#FAF5FF] to-[#E9D5FF] bg-clip-text text-transparent truncate">
+                            {member.name[language]}
+                          </h3>
+                        </div>
+
+                        <dl className="mt-2.5 border-t border-white/[0.09] text-xs">
+                          <div className="grid grid-cols-12 divide-x divide-white/[0.1] py-2 border-b border-white/[0.08]">
+                            <div className="col-span-8 pr-2.5 min-w-0">
+                              <dt className="text-[11px] font-medium text-slate-400">
+                                {STUDIO_COPY.aboutSection.labels.role[language]}
+                              </dt>
+                              <dd className="mt-0.5 font-display text-xs font-semibold text-slate-100 truncate">
+                                {member.role[language]}
+                              </dd>
+                            </div>
+
+                            <div className="col-span-4 pl-2.5">
+                              <dt className="text-[11px] font-medium text-slate-400">
+                                {STUDIO_COPY.aboutSection.labels.age[language]}
+                              </dt>
+                              <dd className="mt-0.5 font-display text-xs font-semibold text-[#F5E6D3] tabular-nums">
+                                {member.age[language]}
+                              </dd>
+                            </div>
+                          </div>
+
+                          <div className="mt-2 space-y-1.5">
+                            <a
+                              href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
+                              className="group/link flex items-center justify-between gap-2 py-2 px-2.5 -mx-1 rounded-xl bg-white/[0.025] hover:bg-[#9333EA]/[0.16] transition-all duration-200"
+                            >
+                              <dt className="inline-flex items-center gap-2 text-slate-300 shrink-0">
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#D8B4FE]/30 bg-gradient-to-b from-[#A855F7]/25 to-[#7E22CE]/15 text-[#F3E8FF] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+                                  <Phone className="w-3 h-3" />
+                                </span>
+                                <span className="text-[11px] font-medium text-slate-300 whitespace-nowrap">
+                                  {STUDIO_COPY.aboutSection.labels.mobile[language]}
+                                </span>
+                              </dt>
+                              <dd className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-white tabular-nums whitespace-nowrap">
+                                <span>{member.mobile}</span>
+                                <ArrowUpRight className="w-3 h-3 text-slate-500 group-hover/link:text-[#E9D5FF] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-all shrink-0" />
+                              </dd>
+                            </a>
+
+                            <a
+                              href={`mailto:${member.gmail}`}
+                              className="group/link flex items-center justify-between gap-2 py-2 px-2.5 -mx-1 rounded-xl bg-white/[0.025] hover:bg-[#9333EA]/[0.16] transition-all duration-200"
+                            >
+                              <dt className="inline-flex items-center gap-2 text-slate-300 shrink-0">
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#D8B4FE]/30 bg-gradient-to-b from-[#A855F7]/25 to-[#7E22CE]/15 text-[#F3E8FF] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+                                  <Mail className="w-3 h-3" />
+                                </span>
+                                <span className="text-[11px] font-medium text-slate-300 whitespace-nowrap">
+                                  {STUDIO_COPY.aboutSection.labels.gmail[language]}
+                                </span>
+                              </dt>
+                              <dd className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-xs font-medium text-slate-100">
+                                <span className="truncate">{member.gmail}</span>
+                                <ArrowUpRight className="w-3 h-3 text-slate-500 group-hover/link:text-[#E9D5FF] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-all shrink-0" />
+                              </dd>
+                            </a>
+                          </div>
+                        </dl>
                       </div>
-                      <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight leading-[1.2] bg-gradient-to-r from-white via-[#F5E8FF] to-[#E9D5FF] bg-clip-text text-transparent">
-                        {member.name[language]}
-                      </h3>
                     </div>
-
-                    {/* Architectural Hairline-Divided Executive Details */}
-                    <dl className="mt-4 border-t border-white/[0.08] divide-y divide-white/[0.08] text-xs sm:text-sm">
-                      <div className="grid grid-cols-2 divide-x divide-white/[0.08]">
-                        <div className="py-2.5 pr-3">
-                          <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                            {STUDIO_COPY.aboutSection.labels.role[language]}
-                          </dt>
-                          <dd className="mt-0.5 font-display text-xs font-semibold text-slate-100 truncate">
-                            {member.role[language]}
-                          </dd>
-                        </div>
-
-                        <div className="py-2.5 pl-3">
-                          <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                            {STUDIO_COPY.aboutSection.labels.age[language]}
-                          </dt>
-                          <dd className="mt-0.5 font-display text-xs sm:text-sm font-semibold text-white tabular-nums">
-                            {member.age[language]}
-                          </dd>
-                        </div>
-                      </div>
-
-                      <a
-                        href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
-                        className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-white/[0.025] -mx-2 px-2 rounded-lg"
-                      >
-                        <dt className="inline-flex items-center gap-2.5 text-slate-300">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/30 bg-[#9333EA]/14 text-[#D8B4FE]">
-                            <Phone className="w-3 h-3" />
-                          </span>
-                          <span className="text-xs font-medium text-slate-400">
-                            {STUDIO_COPY.aboutSection.labels.mobile[language]}
-                          </span>
-                        </dt>
-                        <dd className="font-mono text-xs sm:text-sm font-medium text-white tabular-nums">
-                          {member.mobile}
-                        </dd>
-                      </a>
-
-                      <a
-                        href={`mailto:${member.gmail}`}
-                        className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-white/[0.025] -mx-2 px-2 rounded-lg"
-                      >
-                        <dt className="inline-flex items-center gap-2.5 text-slate-300 shrink-0">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#A855F7]/30 bg-[#9333EA]/14 text-[#D8B4FE]">
-                            <Mail className="w-3 h-3" />
-                          </span>
-                          <span className="text-xs font-medium text-slate-400">
-                            {STUDIO_COPY.aboutSection.labels.gmail[language]}
-                          </span>
-                        </dt>
-                        <dd className="text-xs font-medium text-slate-100 break-all text-right">
-                          {member.gmail}
-                        </dd>
-                      </a>
-                    </dl>
                   </motion.div>
                 ))}
+              </div>
+
+              {/* Studio Roster — 25 Photo-Free Pending Role Cards */}
+              <div className="pt-4 border-t border-white/[0.08] space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold tracking-wide text-[#EAD7BE]">
+                      {STUDIO_COPY.aboutSection.rosterKicker[language]}
+                    </p>
+                    <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
+                      {STUDIO_COPY.aboutSection.rosterHeading[language]}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {STUDIO_COPY.aboutSection.pendingRoles.map((pendingRole, idx) => (
+                    <div
+                      key={pendingRole.id}
+                      className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-white/[0.12] bg-[radial-gradient(ellipse_at_top_left,rgba(168,85,247,0.12),transparent_55%),linear-gradient(155deg,#131320_0%,#090910_100%)] p-4 shadow-[0_18px_42px_-20px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.09)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D8B4FE]/45 hover:shadow-[0_22px_50px_-20px_rgba(147,51,234,0.34),inset_0_1px_0_rgba(255,255,255,0.16)]"
+                    >
+                      <div
+                        className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/45 group-hover:via-[#FDE68A]/65 to-transparent transition-colors duration-200"
+                        aria-hidden="true"
+                      />
+
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] font-semibold text-[#D8B4FE] tabular-nums shrink-0">
+                            {String(idx + 2).padStart(2, '0')}.
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-400 truncate">
+                            {pendingRole.department[language]}
+                          </span>
+                          <span
+                            className="h-px flex-1 bg-gradient-to-r from-white/[0.14] to-transparent"
+                            aria-hidden="true"
+                          />
+                          <span className="font-mono text-[11px] font-semibold text-[#EAD7BE] shrink-0 whitespace-nowrap">
+                            {STUDIO_COPY.aboutSection.pendingBadge[language]}
+                          </span>
+                        </div>
+
+                        <h4 className="font-display text-[15px] font-bold tracking-tight leading-snug text-white group-hover:text-[#F5E6D3] transition-colors">
+                          {pendingRole.title}
+                        </h4>
+                      </div>
+
+                      <div className="mt-3.5 pt-2.5 border-t border-white/[0.08] flex items-center justify-between gap-3">
+                        <span className="text-[11px] text-slate-400 truncate">
+                          {STUDIO_COPY.aboutSection.rosterNote[language]}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyForPendingRole(pendingRole)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#E9D5FF] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <span>{STUDIO_COPY.aboutSection.applyAction[language]}</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </section>
@@ -1742,15 +1940,15 @@ export default function App() {
               </div>
 
               <div className="text-xs text-slate-500">
-                © {new Date().getFullYear()} HalderTechLabs. All rights reserved.
+                © {new Date().getFullYear()} Krelqon. All rights reserved.
               </div>
             </div>
 
             {/* Very Bottom Flagship Studio Address Showcase */}
             <div className="mt-10 pt-8 border-t border-white/[0.08]">
-              <div className="relative overflow-hidden rounded-2xl border border-white/[0.14] bg-[radial-gradient(ellipse_at_top_left,rgba(168,85,247,0.14),transparent_52%),linear-gradient(160deg,#141422_0%,#090910_55%,#12121E_100%)] p-6 sm:p-8 shadow-[0_30px_90px_-28px_rgba(147,51,234,0.34)]">
+              <div className="relative overflow-hidden rounded-2xl border border-white/[0.15] bg-[radial-gradient(ellipse_at_top_left,rgba(234,215,190,0.1),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(168,85,247,0.14),transparent_52%),linear-gradient(160deg,#151524_0%,#090910_55%,#12121E_100%)] p-6 sm:p-8 shadow-[0_30px_90px_-28px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.1)]">
                 <div
-                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/70 to-transparent"
+                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/70 via-[#E9D5FF]/60 to-transparent"
                   aria-hidden="true"
                 />
                 <div

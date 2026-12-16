@@ -221,9 +221,9 @@ async function startServer() {
         },
       });
 
-      const subject = `HalderTechLabs Inquiry: ${topicLabel} — ${name}`;
+      const subject = `Krelqon Inquiry: ${topicLabel} — ${name}`;
       const plainText = [
-        'New Inquiry via HalderTechLabs Website',
+        'New Inquiry via Krelqon Website',
         '----------------------------------------',
         `Name: ${name}`,
         `Email: ${email}`,
@@ -240,7 +240,7 @@ async function startServer() {
 
       const htmlBody = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; color: #111827; line-height: 1.6;">
-          <h2 style="color: #6D28D9; margin-bottom: 16px;">New Inquiry — HalderTechLabs</h2>
+          <h2 style="color: #6D28D9; margin-bottom: 16px;">New Inquiry — Krelqon</h2>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
             <tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Name</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(name)}</td></tr>
             <tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Email</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(email)}</td></tr>
@@ -254,7 +254,7 @@ async function startServer() {
       `;
 
       await transporter.sendMail({
-        from: `"HalderTechLabs Website" <${gmailUser}>`,
+        from: `"Krelqon Website" <${gmailUser}>`,
         to: STUDIO_GMAIL,
         replyTo: email,
         subject,
@@ -298,7 +298,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`HalderTechLabs server running on http://0.0.0.0:${PORT}`);
+    console.log(`Krelqon server running on http://0.0.0.0:${PORT}`);
   });
 }
 

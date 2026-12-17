@@ -4,19 +4,19 @@ import {
   AppWindow,
   ArrowRight,
   ArrowUpRight,
-  Briefcase,
   Check,
   CheckCircle2,
   Copy,
   ExternalLink,
+  FileText,
   Globe,
-  Handshake,
   Loader2,
   Mail,
   MapPin,
   Phone,
   Plus,
   Trash2,
+  Upload,
   User,
   X,
 } from 'lucide-react';
@@ -43,32 +43,47 @@ function extractHostname(rawUrl: string): string {
   }
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+const MAX_CV_BYTES = 8 * 1024 * 1024;
+const ALLOWED_CV_EXT_RE = /\.(pdf|doc|docx|png|jpe?g)$/i;
+
 export default function App() {
   const [language, setLanguage] = useState<Language>('en');
 
-  // Contact form state
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [topic, setTopic] = useState(STUDIO_COPY.contactForm.topics[0].value);
-  const [role, setRole] = useState(STUDIO_COPY.contactForm.roles[0].value);
-  const [experience, setExperience] = useState(STUDIO_COPY.contactForm.experienceLevels[0].value);
-  const [scope, setScope] = useState(STUDIO_COPY.contactForm.scopes[0].value);
-  const [portfolioUrl, setPortfolioUrl] = useState('');
-  const [message, setMessage] = useState('');
+  // CV upload state
+  const [cvFile, setCvFile] = useState<File | null>(null);
+  const [isDraggingCv, setIsDraggingCv] = useState(false);
+  const [selectedRoleNote, setSelectedRoleNote] = useState<string | null>(null);
   const [heroVisualError, setHeroVisualError] = useState(false);
   const [portraitError, setPortraitError] = useState(false);
   const [aboutPhotoErrors, setAboutPhotoErrors] = useState<Record<string, boolean>>({});
+  const [revealedCeoPhotos, setRevealedCeoPhotos] = useState<Record<string, boolean>>({});
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fallbackGmailUrl, setFallbackGmailUrl] = useState<string | null>(null);
-  const [submittedInquiry, setSubmittedInquiry] = useState<{
-    name: string;
-    email: string;
-    phone: string;
-    topicLabel: string;
-    detailLabel: string;
+  const [submittedCv, setSubmittedCv] = useState<{
+    fileName: string;
+    fileSizeLabel: string;
+    roleNote: string | null;
     gmailComposeUrl: string;
   } | null>(null);
 
@@ -83,8 +98,6 @@ export default function App() {
   const [newAppError, setNewAppError] = useState<string | null>(null);
   const [isSavingApp, setIsSavingApp] = useState(false);
   const [copiedAppId, setCopiedAppId] = useState<string | null>(null);
-
-  const isCareerInquiry = topic === 'job' || topic === 'internship';
 
   useEffect(() => {
     document.documentElement.lang = language === 'bn' ? 'bn' : 'en';
@@ -267,39 +280,53 @@ export default function App() {
   };
 
   const handleApplyForPendingRole = (pendingRole: (typeof STUDIO_COPY.aboutSection.pendingRoles)[number]) => {
-    setSubmittedInquiry(null);
+    setSubmittedCv(null);
     setFormError(null);
-    setTopic(pendingRole.topic);
-    setRole(pendingRole.roleValue);
+    setSelectedRoleNote(pendingRole.title);
     const contactEl = document.getElementById('contact');
     if (contactEl) {
       contactEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     window.setTimeout(() => {
-      document.getElementById('contact-name')?.focus();
+      document.getElementById('contact-cv-dropzone')?.focus();
     }, 350);
   };
 
-  const buildGmailComposeUrl = (params: {
-    senderName: string;
-    senderEmail: string;
-    senderPhone: string;
-    topicLabel: string;
-    detailLabel: string;
-    portfolio: string;
-    bodyMessage: string;
-  }) => {
-    const subject = `Krelqon Inquiry: ${params.topicLabel} — ${params.senderName}`;
+  const handleCvFileSelect = (file: File | null) => {
+    setFormError(null);
+    setFallbackGmailUrl(null);
+    if (!file) {
+      setCvFile(null);
+      return;
+    }
+    if (!ALLOWED_CV_EXT_RE.test(file.name)) {
+      setFormError(
+        language === 'en'
+          ? 'Please select a PDF, DOC, DOCX, PNG, or JPG CV file.'
+          : 'অনুগ্রহ করে PDF, DOC, DOCX, PNG বা JPG ফরম্যাটের সিভি ফাইল দিন।'
+      );
+      return;
+    }
+    if (file.size === 0 || file.size > MAX_CV_BYTES) {
+      setFormError(
+        language === 'en'
+          ? 'CV file must be under 8 MB.'
+          : 'সিভি ফাইলের সাইজ সর্বোচ্চ ৮ মেগাবাইটের মধ্যে হতে হবে।'
+      );
+      return;
+    }
+    setCvFile(file);
+  };
+
+  const buildGmailComposeUrl = (fileName: string, roleNote: string | null) => {
+    const subject = roleNote
+      ? `Krelqon CV Submission (${roleNote}) — ${fileName}`
+      : `Krelqon CV Submission — ${fileName}`;
     const body = [
-      `Name: ${params.senderName}`,
-      `Email: ${params.senderEmail}`,
-      `Phone / WhatsApp: ${params.senderPhone}`,
-      `Inquiry Type: ${params.topicLabel}`,
-      params.detailLabel ? `Details: ${params.detailLabel}` : '',
-      params.portfolio ? `Portfolio: ${params.portfolio}` : '',
+      'Hello Krelqon Team,',
       '',
-      'Message:',
-      params.bodyMessage,
+      `Please find my CV attached (${fileName}).`,
+      roleNote ? `Role of interest: ${roleNote}` : '',
     ]
       .filter(Boolean)
       .join('\n');
@@ -313,63 +340,22 @@ export default function App() {
     event.preventDefault();
     if (isSubmitting) return;
 
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
-    const trimmedPhone = phone.trim();
-    const trimmedPortfolio = portfolioUrl.trim();
-    const trimmedMessage = message.trim();
-
     setFallbackGmailUrl(null);
 
-    if (trimmedName.length < 2) {
+    if (!cvFile) {
       setFormError(
         language === 'en'
-          ? 'Please enter your name (at least 2 characters).'
-          : 'অনুগ্রহ করে আপনার নাম লিখুন (কমপক্ষে ২ অক্ষর)।'
+          ? 'Please upload your CV before submitting.'
+          : 'সাবমিট করার আগে অনুগ্রহ করে আপনার সিভি আপলোড করুন।'
       );
       return;
     }
 
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(trimmedEmail)) {
+    if (!ALLOWED_CV_EXT_RE.test(cvFile.name) || cvFile.size > MAX_CV_BYTES) {
       setFormError(
         language === 'en'
-          ? 'Please enter a valid email address.'
-          : 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা দিন।'
-      );
-      return;
-    }
-
-    if (trimmedPhone.length < 7) {
-      setFormError(
-        language === 'en'
-          ? 'Please enter a valid phone or WhatsApp number.'
-          : 'অনুগ্রহ করে একটি সঠিক ফোন বা হোয়াটসঅ্যাপ নম্বর দিন।'
-      );
-      return;
-    }
-
-    if (trimmedPortfolio) {
-      try {
-        const parsed = new URL(trimmedPortfolio);
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-          throw new Error('Invalid scheme');
-        }
-      } catch {
-        setFormError(
-          language === 'en'
-            ? 'Please enter a valid http:// or https:// portfolio link.'
-            : 'অনুগ্রহ করে সঠিক http:// বা https:// পোর্টফোলিও লিংক দিন।'
-        );
-        return;
-      }
-    }
-
-    if (trimmedMessage.length < 10) {
-      setFormError(
-        language === 'en'
-          ? 'Please include a short brief (at least 10 characters).'
-          : 'অনুগ্রহ করে আপনার বার্তাটি বিস্তারিত লিখুন (কমপক্ষে ১০ অক্ষর)।'
+          ? 'Please upload a valid CV file (PDF, DOC, DOCX, PNG, JPG under 8 MB).'
+          : 'সঠিক ফরম্যাটের সিভি ফাইল দিন (PDF, DOC, DOCX, PNG বা JPG, সর্বোচ্চ ৮ MB)।'
       );
       return;
     }
@@ -377,40 +363,21 @@ export default function App() {
     setFormError(null);
     setIsSubmitting(true);
 
-    const topicObj = STUDIO_COPY.contactForm.topics.find((item) => item.value === topic);
-    const roleObj = STUDIO_COPY.contactForm.roles.find((item) => item.value === role);
-    const expObj = STUDIO_COPY.contactForm.experienceLevels.find((item) => item.value === experience);
-    const scopeObj = STUDIO_COPY.contactForm.scopes.find((item) => item.value === scope);
-
-    const topicLabel = topicObj ? topicObj[language] : topic;
-    const detailLabel = isCareerInquiry
-      ? `${roleObj ? roleObj[language] : role} · ${expObj ? expObj[language] : experience}`
-      : `${scopeObj ? scopeObj[language] : scope}`;
-
-    const gmailComposeUrl = buildGmailComposeUrl({
-      senderName: trimmedName,
-      senderEmail: trimmedEmail,
-      senderPhone: trimmedPhone,
-      topicLabel,
-      detailLabel,
-      portfolio: trimmedPortfolio,
-      bodyMessage: trimmedMessage,
-    });
+    const fileSizeLabel = formatFileSize(cvFile.size);
+    const gmailComposeUrl = buildGmailComposeUrl(cvFile.name, selectedRoleNote);
 
     let delivered = false;
 
     try {
+      const fileBase64 = await readFileAsBase64(cvFile);
       const apiResponse = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: trimmedName,
-          email: trimmedEmail,
-          phone: trimmedPhone,
-          topicLabel,
-          detailLabel,
-          portfolioUrl: trimmedPortfolio,
-          message: trimmedMessage,
+          fileName: cvFile.name,
+          mimeType: cvFile.type,
+          fileBase64,
+          roleTitle: selectedRoleNote || '',
         }),
       });
 
@@ -419,8 +386,8 @@ export default function App() {
         setFormError(
           errData.error ||
             (language === 'en'
-              ? 'Please check your entered information and try again.'
-              : 'অনুগ্রহ করে আপনার তথ্যগুলো যাচাই করে আবার চেষ্টা করুন।')
+              ? 'Please upload a valid CV file and try again.'
+              : 'অনুগ্রহ করে সঠিক সিভি ফাইল দিয়ে আবার চেষ্টা করুন।')
         );
         setIsSubmitting(false);
         return;
@@ -433,38 +400,41 @@ export default function App() {
         }
       }
     } catch {
-      // Proceed to client relay when backend endpoint is unavailable
+      // Proceed to client multipart relay when backend SMTP is unavailable
     }
 
     if (!delivered) {
       try {
+        const formData = new FormData();
+        formData.append('attachment', cvFile, cvFile.name);
+        formData.append(
+          '_subject',
+          selectedRoleNote
+            ? `Krelqon CV Submission (${selectedRoleNote}) — ${cvFile.name}`
+            : `Krelqon CV Submission — ${cvFile.name}`
+        );
+        formData.append('_template', 'table');
+        formData.append('_captcha', 'false');
+        formData.append(
+          'message',
+          `CV File: ${cvFile.name} (${fileSizeLabel})${
+            selectedRoleNote ? ` | Role: ${selectedRoleNote}` : ''
+          }`
+        );
+
         const relayResponse = await fetch(
           'https://formsubmit.co/ajax/helloitshaldertechlabs@gmail.com',
           {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
               Accept: 'application/json',
             },
-            body: JSON.stringify({
-              name: trimmedName,
-              email: trimmedEmail,
-              phone: trimmedPhone,
-              inquiry_type: topicLabel,
-              details: detailLabel,
-              portfolio: trimmedPortfolio || 'Not provided',
-              message: trimmedMessage,
-              _subject: `Krelqon Inquiry: ${topicLabel} — ${trimmedName}`,
-              _replyto: trimmedEmail,
-              _template: 'table',
-              _captcha: 'false',
-            }),
+            body: formData,
           }
         );
 
         const relayData = (await relayResponse.json().catch(() => ({}))) as {
           success?: boolean | string;
-          message?: string;
         };
 
         if (relayResponse.ok && (relayData.success === true || relayData.success === 'true')) {
@@ -478,12 +448,10 @@ export default function App() {
     setIsSubmitting(false);
 
     if (delivered) {
-      setSubmittedInquiry({
-        name: trimmedName,
-        email: trimmedEmail,
-        phone: trimmedPhone,
-        topicLabel,
-        detailLabel,
+      setSubmittedCv({
+        fileName: cvFile.name,
+        fileSizeLabel,
+        roleNote: selectedRoleNote,
         gmailComposeUrl,
       });
       return;
@@ -492,20 +460,17 @@ export default function App() {
     setFallbackGmailUrl(gmailComposeUrl);
     setFormError(
       language === 'en'
-        ? 'Automatic delivery could not connect right now. Click the Gmail button below to send your message directly to helloitshaldertechlabs@gmail.com.'
-        : 'স্বয়ংক্রিয়ভাবে বার্তা পাঠানো যায়নি। নিচের জিমেইল বাটনে ক্লিক করে সরাসরি helloitshaldertechlabs@gmail.com ঠিকানায় বার্তা পাঠান।'
+        ? 'Automatic delivery could not connect right now. Click the Gmail button below to attach and send your CV directly to helloitshaldertechlabs@gmail.com.'
+        : 'স্বয়ংক্রিয়ভাবে সিভি পাঠানো যায়নি। নিচের জিমেইল বাটনে ক্লিক করে সরাসরি helloitshaldertechlabs@gmail.com ঠিকানায় আপনার সিভি পাঠান।'
     );
   };
 
   const resetForm = () => {
-    setName('');
-    setEmail('');
-    setPhone('');
-    setPortfolioUrl('');
-    setMessage('');
+    setCvFile(null);
+    setSelectedRoleNote(null);
     setFormError(null);
     setFallbackGmailUrl(null);
-    setSubmittedInquiry(null);
+    setSubmittedCv(null);
   };
 
   const handleCopyAddress = async () => {
@@ -532,57 +497,57 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-[#030306] text-[#F4F4F7]">
+      <div className="relative min-h-screen bg-[#02060E] text-[#F7F1FF]">
         <AmbientBackdrop />
 
         {/* Top Bar Contract: Strictly 3 zones separated by gap-8 */}
-        <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#040408]/80 backdrop-blur-2xl">
+        <header className="sticky top-0 z-40 border-b border-[#9303C5]/25 bg-[#02060E]/82 backdrop-blur-2xl">
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/25 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9303C5]/60 to-transparent"
             aria-hidden="true"
           />
           <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-6">
-            {/* Zone 1: Brand mark + Single-line brand wordmark */}
+            {/* Zone 1: Brand mark (original colors preserved) + Single-line brand wordmark */}
             <a
               href="#top"
-              className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white hover:text-[#D8B4FE] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A855F7]"
+              className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white hover:text-[#E59EFF] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D46EFF]"
             >
-              <BrandMark className="w-7 h-7 shrink-0" />
+              <BrandMark framed frameClassName="w-9 h-9 rounded-xl p-1.5" />
               <span>{STUDIO_COPY.brandName}</span>
             </a>
 
             {/* Zone 2: Clean single-line nav links */}
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-slate-300"
+              className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-[#D4B8EE]"
             >
               <a
                 href="#top"
-                className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-white hover:underline underline-offset-8 decoration-[#D46EFF] transition-colors whitespace-nowrap shrink-0"
               >
                 {STUDIO_COPY.nav.overview[language]}
               </a>
               <a
                 href="#impact"
-                className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-white hover:underline underline-offset-8 decoration-[#D46EFF] transition-colors whitespace-nowrap shrink-0"
               >
                 {STUDIO_COPY.nav.impact[language]}
               </a>
               <a
                 href="#apps"
-                className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-white hover:underline underline-offset-8 decoration-[#D46EFF] transition-colors whitespace-nowrap shrink-0"
               >
                 {STUDIO_COPY.nav.apps[language]}
               </a>
               <a
                 href="#contact"
-                className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-white hover:underline underline-offset-8 decoration-[#D46EFF] transition-colors whitespace-nowrap shrink-0"
               >
                 {STUDIO_COPY.nav.contact[language]}
               </a>
               <a
                 href="#about"
-                className="hover:text-white hover:underline underline-offset-8 decoration-[#A855F7] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-white hover:underline underline-offset-8 decoration-[#D46EFF] transition-colors whitespace-nowrap shrink-0"
               >
                 {STUDIO_COPY.nav.about[language]}
               </a>
@@ -592,7 +557,7 @@ export default function App() {
             <div className="flex items-center shrink-0">
               <a
                 href="#contact"
-                className="relative inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-lg border border-[#C084FC]/30 bg-gradient-to-b from-[#A855F7] to-[#7E22CE] hover:from-[#9333EA] hover:to-[#6B21A8] text-sm font-semibold text-white shadow-[0_10px_28px_-6px_rgba(147,51,234,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                className="relative inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-lg border border-[#D46EFF]/45 bg-gradient-to-b from-[#9303C5] to-[#5B027D] hover:from-[#A918DC] hover:to-[#700299] text-sm font-semibold text-white shadow-[0_10px_28px_-6px_rgba(147,3,197,0.55),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D46EFF]"
               >
                 {STUDIO_COPY.nav.cta[language]}
               </a>
@@ -605,15 +570,15 @@ export default function App() {
           <section className="relative overflow-hidden">
             <div className="relative mx-auto max-w-[1200px] px-6 pt-8 pb-16 lg:pt-12 lg:pb-24">
               {/* Below-header toolbar: Origin line + Bilingual language segmented control */}
-              <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
-                <p className="text-xs sm:text-sm font-medium tracking-wide text-slate-400">
+              <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-[#9303C5]/25 pb-5">
+                <p className="text-xs sm:text-sm font-medium tracking-wide text-[#C9A6EA]">
                   {STUDIO_COPY.hero.origin[language]}
                 </p>
 
                 <div
                   role="group"
                   aria-label="Language selector"
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0D0D15]/90 p-1 shrink-0"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#9303C5]/40 bg-[#120322]/90 p-1 shadow-[0_4px_16px_-6px_rgba(147,3,197,0.35)] shrink-0"
                 >
                   <button
                     type="button"
@@ -621,14 +586,14 @@ export default function App() {
                     className={`relative min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       language === 'en'
                         ? 'text-white'
-                        : 'text-slate-400 hover:text-white'
+                        : 'text-[#C9A6EA] hover:text-white'
                     }`}
                   >
                     {language === 'en' && (
                       <motion.span
                         layoutId="lang-pill"
                         transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                        className="absolute inset-0 rounded-md bg-[#9333EA]"
+                        className="absolute inset-0 rounded-md bg-gradient-to-b from-[#9303C5] to-[#5B027D]"
                       />
                     )}
                     <span className="relative z-10">English</span>
@@ -639,14 +604,14 @@ export default function App() {
                     className={`relative min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       language === 'bn'
                         ? 'text-white'
-                        : 'text-slate-400 hover:text-white'
+                        : 'text-[#C9A6EA] hover:text-white'
                     }`}
                   >
                     {language === 'bn' && (
                       <motion.span
                         layoutId="lang-pill"
                         transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                        className="absolute inset-0 rounded-md bg-[#9333EA]"
+                        className="absolute inset-0 rounded-md bg-gradient-to-b from-[#9303C5] to-[#5B027D]"
                       />
                     )}
                     <span className="relative z-10">বাংলা</span>
@@ -663,20 +628,20 @@ export default function App() {
                   className="lg:col-span-7 flex flex-col justify-center space-y-6 pt-1"
                 >
                   <h1
-                    className="font-display font-bold tracking-[-0.028em] leading-[1.13] pb-1 bg-gradient-to-b from-white via-[#FBF7FF] to-[#EAD7BE]/95 bg-clip-text text-transparent [text-wrap:balance]"
+                    className="font-display font-bold tracking-[-0.028em] leading-[1.13] pb-1 bg-gradient-to-br from-white via-[#F1D8FF] to-[#D46EFF] bg-clip-text text-transparent [text-wrap:balance]"
                     style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.7rem)' }}
                   >
                     {STUDIO_COPY.hero.headline[language]}
                   </h1>
 
-                  <p className="max-w-xl text-base sm:text-lg leading-relaxed text-slate-300">
+                  <p className="max-w-xl text-base sm:text-lg leading-relaxed text-[#D4B8EE]">
                     {STUDIO_COPY.hero.subheadline[language]}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-4 pt-2">
                     <a
                       href="#impact"
-                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#E9D5FF]/35 bg-gradient-to-b from-[#A855F7] to-[#7E22CE] hover:from-[#9333EA] hover:to-[#6B21A8] text-sm font-semibold text-white shadow-[0_14px_38px_-8px_rgba(147,51,234,0.68),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#D46EFF]/50 bg-gradient-to-b from-[#9303C5] to-[#5B027D] hover:from-[#A918DC] hover:to-[#700299] text-sm font-semibold text-white shadow-[0_14px_34px_-10px_rgba(147,3,197,0.58),inset_0_1px_0_rgba(255,255,255,0.26)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D46EFF]"
                     >
                       <span>{STUDIO_COPY.hero.primaryCta[language]}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -684,7 +649,7 @@ export default function App() {
 
                     <a
                       href="#contact"
-                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#EAD7BE]/25 bg-[#EAD7BE]/[0.04] hover:bg-[#EAD7BE]/[0.1] hover:border-[#EAD7BE]/45 text-sm font-semibold text-[#F5E6D3] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                      className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg border border-[#9303C5]/45 bg-[#120322]/85 hover:bg-[#1E0438] hover:border-[#D46EFF] text-sm font-semibold text-[#F5EAFF] shadow-[0_6px_20px_-10px_rgba(147,3,197,0.32)] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D46EFF]"
                     >
                       <span>{STUDIO_COPY.hero.secondaryCta[language]}</span>
                     </a>
@@ -698,54 +663,54 @@ export default function App() {
                   transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT_EXPO }}
                   className="lg:col-span-5 flex"
                 >
-                  <div className="group relative w-full h-full min-h-[280px] rounded-[20px] border border-white/[0.15] bg-gradient-to-b from-[#171726]/95 to-[#08080F]/95 p-1.5 shadow-[0_32px_96px_-22px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.14)]">
+                  <div className="group relative w-full h-full min-h-[280px] rounded-[20px] border border-[#9303C5]/45 bg-[linear-gradient(160deg,#1B0433_0%,#02060E_100%)] p-1.5 shadow-[0_28px_72px_-24px_rgba(147,3,197,0.48),inset_0_1px_0_rgba(255,255,255,0.16)]">
                     <div
-                      className="pointer-events-none absolute inset-x-10 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/65 to-transparent"
+                      className="pointer-events-none absolute inset-x-10 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#E59EFF]/70 to-transparent"
                       aria-hidden="true"
                     />
                     <div
-                      className="pointer-events-none absolute inset-x-14 bottom-0 z-10 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
+                      className="pointer-events-none absolute inset-x-14 bottom-0 z-10 h-px bg-gradient-to-r from-transparent via-[#9303C5]/50 to-transparent"
                       aria-hidden="true"
                     />
 
-                    <div className="relative w-full h-full aspect-[4/3] lg:aspect-auto rounded-[14px] border border-white/[0.08] bg-[#07070D] overflow-hidden">
+                    <div className="relative w-full h-full aspect-[4/3] lg:aspect-auto rounded-[14px] border border-[#9303C5]/35 bg-[#02060E] overflow-hidden">
                       {!heroVisualError ? (
                         <img
                           src="/src/assets/images/hero_krelqon_studio_1797416808938.jpg"
                           alt={
                             language === 'en'
-                              ? 'Krelqon interactive game development studio workspace in dark obsidian and warm bronze light'
+                              ? 'Krelqon interactive game development studio workspace'
                               : 'আধুনিক গেম ডেভেলপমেন্ট স্টুডিও ওয়ার্কস্পেস — Krelqon'
                           }
                           referrerPolicy="no-referrer"
                           onError={() => setHeroVisualError(true)}
-                          className="h-full w-full object-cover object-center contrast-[1.04] saturate-[1.04] transition-transform duration-700 group-hover:scale-[1.025]"
+                          className="h-full w-full object-cover object-center contrast-[1.03] saturate-[1.04] transition-transform duration-700 group-hover:scale-[1.025]"
                         />
                       ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.16),transparent_65%)]">
-                          <BrandMark className="w-12 h-12 mb-3" />
+                        <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center bg-[radial-gradient(circle_at_center,rgba(147,3,197,0.34),transparent_65%)]">
+                          <BrandMark framed frameClassName="w-14 h-14 rounded-2xl p-2.5 mb-3" />
                           <p className="font-display text-lg font-bold tracking-wide text-white">
                             {STUDIO_COPY.brandName}
                           </p>
-                          <p className="mt-1 text-xs text-[#EAD7BE]">
+                          <p className="mt-1 text-xs text-[#D4B8EE]">
                             {STUDIO_COPY.tagline}
                           </p>
                         </div>
                       )}
 
                       <div
-                        className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-white/10"
+                        className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-white/15"
                         aria-hidden="true"
                       />
                       <div
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050509]/92 via-[#050509]/45 to-transparent"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#02060E]/92 via-[#02060E]/48 to-transparent"
                         aria-hidden="true"
                       />
                       <div className="pointer-events-none absolute inset-x-4 bottom-3.5 flex items-center justify-between gap-3">
-                        <span className="font-display text-xs font-semibold tracking-wide text-[#FFF7ED]">
+                        <span className="font-display text-xs font-semibold tracking-wide text-white">
                           {STUDIO_COPY.brandName}
                         </span>
-                        <span className="font-mono text-[11px] font-medium text-[#EAD7BE]/90 truncate">
+                        <span className="font-mono text-[11px] font-medium text-[#DC80FF] truncate">
                           {language === 'en'
                             ? 'Bogura Studio · Interactive Worlds'
                             : 'বগুড়া স্টুডিও · গ্লোবাল গেমস'}
@@ -757,21 +722,21 @@ export default function App() {
               </div>
 
               {/* Full-width 4-Column Studio Snapshot Row below the hero split */}
-              <div className="relative mt-14 overflow-hidden rounded-2xl border border-white/[0.12] bg-[radial-gradient(ellipse_at_top,rgba(234,215,190,0.06),transparent_60%),linear-gradient(180deg,#12121D_0%,#08080F_100%)] backdrop-blur-xl shadow-[0_24px_70px_-28px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.09)]">
+              <div className="relative mt-14 overflow-hidden rounded-2xl border border-[#9303C5]/35 bg-[radial-gradient(ellipse_at_top,rgba(147,3,197,0.2),transparent_62%),linear-gradient(180deg,rgba(21,3,40,0.92)_0%,rgba(2,6,14,0.96)_100%)] backdrop-blur-xl shadow-[0_22px_56px_-24px_rgba(147,3,197,0.42),inset_0_1px_0_rgba(255,255,255,0.12)]">
                 <div
-                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/55 via-[#D8B4FE]/60 to-transparent"
+                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#D46EFF]/65 via-[#9303C5]/55 to-transparent"
                   aria-hidden="true"
                 />
-                <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+                <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#9303C5]/25">
                   {STUDIO_COPY.hero.snapshot.map((stat, idx) => (
                     <div
                       key={idx}
-                      className="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-white/[0.025]"
+                      className="py-6 px-5 lg:px-7 transition-colors duration-200 hover:bg-[#9303C5]/[0.12]"
                     >
-                      <div className="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#FFF7ED] to-[#EAD7BE] bg-clip-text text-transparent tabular-nums">
+                      <div className="font-display text-xl sm:text-2xl font-semibold tracking-tight bg-gradient-to-r from-white via-[#F1D8FF] to-[#D46EFF] bg-clip-text text-transparent tabular-nums">
                         {stat.value}
                       </div>
-                      <div className="mt-1.5 text-xs sm:text-sm text-slate-400">
+                      <div className="mt-1.5 text-xs sm:text-sm text-[#C9A6EA]">
                         {stat.label[language]}
                       </div>
                     </div>
@@ -782,17 +747,16 @@ export default function App() {
           </section>
 
           {/* Global Impact & Commitment to Bangladesh */}
-          <section id="impact" className="relative border-t border-white/[0.08] bg-[#07070D]/70 backdrop-blur-sm">
-            {/* Top subtle champagne-to-violet hairline accent */}
+          <section id="impact" className="relative border-t border-[#9303C5]/25 bg-[#090315]/75 backdrop-blur-sm">
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/35 via-[#A855F7]/40 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#9303C5]/60 to-transparent"
               aria-hidden="true"
             />
 
             <div className="mx-auto max-w-[1200px] px-6 py-20 lg:py-28 space-y-12">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                 <div className="lg:col-span-7 space-y-4">
-                  <p className="text-xs font-semibold tracking-wide text-[#EAD7BE]">
+                  <p className="text-xs font-semibold tracking-wide text-[#DC80FF]">
                     {STUDIO_COPY.impactSection.kicker[language]}
                   </p>
                   <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
@@ -800,7 +764,7 @@ export default function App() {
                   </h2>
                 </div>
                 <div className="lg:col-span-5">
-                  <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                  <p className="text-sm sm:text-base leading-relaxed text-[#D4B8EE]">
                     {STUDIO_COPY.impactSection.intro[language]}
                   </p>
                 </div>
@@ -808,49 +772,49 @@ export default function App() {
 
               {/* Asymmetric Architectural Bento Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                {/* Marquee Pillar 01 */}
+                {/* Marquee Pillar 01 — Electric Royal Violet Anchor */}
                 <motion.div
                   initial={{ opacity: 0, y: 14 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.25 }}
                   transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
-                  className="group relative lg:col-span-6 flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.13] bg-[radial-gradient(ellipse_at_top_left,rgba(234,215,190,0.12),transparent_50%),radial-gradient(ellipse_at_bottom_right,rgba(168,85,247,0.14),transparent_55%),linear-gradient(155deg,#171727_0%,#0B0B13_100%)] p-7 sm:p-9 shadow-[0_28px_72px_-26px_rgba(0,0,0,0.94),inset_0_1px_0_rgba(255,255,255,0.1)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#EAD7BE]/45"
+                  className="group relative lg:col-span-6 flex flex-col justify-between overflow-hidden rounded-2xl border border-[#D46EFF]/50 bg-[radial-gradient(ellipse_at_top_left,rgba(212,110,255,0.24),transparent_50%),linear-gradient(155deg,#9303C5_0%,#420364_52%,#02060E_100%)] p-7 sm:p-9 shadow-[0_26px_64px_-24px_rgba(147,3,197,0.52),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E59EFF]/80"
                 >
                   <div
-                    className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/65 group-hover:via-[#FFF4E4]/90 to-transparent transition-colors"
+                    className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/70 group-hover:via-white to-transparent transition-colors"
                     aria-hidden="true"
                   />
                   <div className="space-y-5">
                     <div className="flex items-center gap-3">
-                      <span className="font-mono text-xs font-semibold text-[#EAD7BE] tabular-nums">
+                      <span className="font-mono text-xs font-semibold text-[#F1D8FF] tabular-nums">
                         {IMPACT_PILLARS[0].number}.
                       </span>
                       <span
-                        className="h-px flex-1 bg-gradient-to-r from-[#EAD7BE]/40 to-transparent"
+                        className="h-px flex-1 bg-gradient-to-r from-white/45 to-transparent"
                         aria-hidden="true"
                       />
                     </div>
                     <h3 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight leading-snug text-white">
                       {IMPACT_PILLARS[0].title[language]}
                     </h3>
-                    <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                    <p className="text-sm sm:text-base leading-relaxed text-[#F5EAFF]/90">
                       {IMPACT_PILLARS[0].description[language]}
                     </p>
                   </div>
 
-                  <div className="mt-8 pt-4 border-t border-white/[0.08] flex items-center justify-between gap-4 text-xs text-slate-400">
+                  <div className="mt-8 pt-4 border-t border-white/15 flex items-center justify-between gap-4 text-xs text-[#E5C4FF]">
                     <span>
                       {language === 'en'
                         ? 'International Storefronts & Digital Exports'
                         : 'আন্তর্জাতিক স্টোরফ্রন্ট ও ডিজিটাল রপ্তানি'}
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-[#EAD7BE]">
+                    <span className="font-mono text-[11px] font-semibold text-[#F5EAFF]">
                       PC · Console · Mobile
                     </span>
                   </div>
                 </motion.div>
 
-                {/* Pillars 02 & 03 stacked cleanly for balanced editorial rhythm */}
+                {/* Pillars 02 & 03 stacked cleanly on deep obsidian-to-violet gradient cards */}
                 <div className="lg:col-span-6 flex flex-col gap-6">
                   {IMPACT_PILLARS.slice(1).map((pillar, index) => (
                     <motion.div
@@ -863,25 +827,25 @@ export default function App() {
                         delay: (index + 1) * 0.06,
                         ease: EASE_OUT_EXPO,
                       }}
-                      className="group relative flex-1 overflow-hidden rounded-2xl border border-white/[0.11] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.1),transparent_55%),linear-gradient(180deg,#141422_0%,#0A0A12_100%)] p-7 sm:p-8 space-y-3.5 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C084FC]/45"
+                      className="group relative flex-1 overflow-hidden rounded-2xl border border-[#9303C5]/40 bg-[linear-gradient(155deg,#02060E_0%,#250444_56%,#6E0397_100%)] p-7 sm:p-8 space-y-3.5 shadow-[0_18px_42px_-22px_rgba(147,3,197,0.38),inset_0_1px_0_rgba(255,255,255,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D46EFF]/80"
                     >
                       <div
-                        className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 group-hover:via-[#E9D5FF]/70 to-transparent transition-colors"
+                        className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#D46EFF]/55 group-hover:via-white/80 to-transparent transition-colors"
                         aria-hidden="true"
                       />
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs font-semibold text-[#D8B4FE] tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-[#E59EFF] tabular-nums">
                           {pillar.number}.
                         </span>
                         <span
-                          className="h-px flex-1 bg-gradient-to-r from-[#A855F7]/35 to-transparent"
+                          className="h-px flex-1 bg-gradient-to-r from-[#D46EFF]/45 to-transparent"
                           aria-hidden="true"
                         />
                       </div>
                       <h3 className="font-display text-xl font-bold tracking-tight text-white">
                         {pillar.title[language]}
                       </h3>
-                      <p className="text-sm leading-relaxed text-slate-300">
+                      <p className="text-sm leading-relaxed text-[#E4CEF8]">
                         {pillar.description[language]}
                       </p>
                     </motion.div>
@@ -892,16 +856,16 @@ export default function App() {
           </section>
 
           {/* Websites & Apps Hub Section */}
-          <section id="apps" className="relative border-t border-white/[0.08] bg-[#040409]/85">
+          <section id="apps" className="relative border-t border-[#9303C5]/25 bg-[#02060E]/80">
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C084FC]/45 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#9303C5]/60 to-transparent"
               aria-hidden="true"
             />
 
             <div className="mx-auto max-w-[1200px] px-6 py-20 lg:py-26 space-y-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                 <div className="lg:col-span-7 space-y-4">
-                  <p className="text-xs font-semibold tracking-wide text-[#D8B4FE]">
+                  <p className="text-xs font-semibold tracking-wide text-[#DC80FF]">
                     {APPS_COPY.kicker[language]}
                   </p>
                   <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
@@ -909,18 +873,18 @@ export default function App() {
                   </h2>
                 </div>
                 <div className="lg:col-span-5">
-                  <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                  <p className="text-sm sm:text-base leading-relaxed text-[#D4B8EE]">
                     {APPS_COPY.intro[language]}
                   </p>
                 </div>
               </div>
 
               {/* Filter & Add Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#9303C5]/25 pb-5">
                 <div
                   role="group"
                   aria-label={APPS_COPY.heading[language]}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0D0D15]/90 p-1"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#9303C5]/40 bg-[#120322]/90 p-1"
                 >
                   {(['all', 'website', 'app'] as const).map((filterKey) => {
                     const isActive = appFilter === filterKey;
@@ -931,8 +895,8 @@ export default function App() {
                         onClick={() => setAppFilter(filterKey)}
                         className={`min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
-                            ? 'bg-[#9333EA] text-white'
-                            : 'text-slate-400 hover:text-white'
+                            ? 'bg-gradient-to-b from-[#9303C5] to-[#5B027D] text-white'
+                            : 'text-[#C9A6EA] hover:text-white'
                         }`}
                       >
                         {APPS_COPY.filters[filterKey][language]}
@@ -947,16 +911,16 @@ export default function App() {
                     setShowAddAppForm((prev) => !prev);
                     setNewAppError(null);
                   }}
-                  className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-lg border border-[#A855F7]/40 bg-[#9333EA]/15 hover:bg-[#9333EA]/25 hover:border-[#C084FC]/60 text-xs font-semibold text-white transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                  className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-lg border border-[#D46EFF]/45 bg-[#120322]/90 hover:bg-[#9303C5] hover:border-[#D46EFF] text-xs font-semibold text-[#F1D8FF] hover:text-white transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D46EFF]"
                 >
                   {showAddAppForm ? (
                     <>
-                      <X className="w-3.5 h-3.5 text-[#D8B4FE]" />
+                      <X className="w-3.5 h-3.5" />
                       <span>{APPS_COPY.closeAddBtn[language]}</span>
                     </>
                   ) : (
                     <>
-                      <Plus className="w-3.5 h-3.5 text-[#D8B4FE]" />
+                      <Plus className="w-3.5 h-3.5" />
                       <span>{APPS_COPY.addBtn[language]}</span>
                     </>
                   )}
@@ -968,7 +932,7 @@ export default function App() {
                 <form
                   onSubmit={handleAddAppSubmit}
                   noValidate
-                  className="relative overflow-hidden rounded-2xl border border-[#C084FC]/25 bg-[radial-gradient(ellipse_at_top,rgba(147,51,234,0.12),transparent_60%),linear-gradient(180deg,#141422_0%,#0A0A12_100%)] p-6 sm:p-7 space-y-5 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.9)]"
+                  className="relative overflow-hidden rounded-2xl border border-[#9303C5]/45 bg-[radial-gradient(ellipse_at_top,rgba(147,3,197,0.22),transparent_55%),linear-gradient(180deg,#150328_0%,#02060E_100%)] p-6 sm:p-7 space-y-5 shadow-[0_24px_60px_-24px_rgba(147,3,197,0.42),inset_0_1px_0_rgba(255,255,255,0.14)]"
                 >
                   <div className="flex items-center justify-between gap-4">
                     <h3 className="font-display text-lg font-bold text-white">
@@ -979,7 +943,7 @@ export default function App() {
                   {newAppError && (
                     <div
                       role="alert"
-                      className="flex items-center gap-2.5 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs sm:text-sm text-rose-200"
+                      className="flex items-center gap-2.5 rounded-lg border border-rose-500/40 bg-rose-950/50 p-3 text-xs sm:text-sm text-rose-200"
                     >
                       <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
                       <span>{newAppError}</span>
@@ -988,7 +952,7 @@ export default function App() {
 
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                     <div className="md:col-span-4 space-y-1.5">
-                      <label htmlFor="hub-app-name" className="block text-xs font-medium text-slate-300">
+                      <label htmlFor="hub-app-name" className="block text-xs font-medium text-[#E0B8FF]">
                         {APPS_COPY.nameLabel[language]}
                       </label>
                       <input
@@ -997,13 +961,13 @@ export default function App() {
                         value={newAppName}
                         onChange={(e) => setNewAppName(e.target.value)}
                         placeholder={APPS_COPY.namePlaceholder[language]}
-                        className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                        className="w-full min-h-[44px] rounded-lg border border-[#9303C5]/35 bg-[#02060E]/90 px-3.5 py-2.5 text-sm text-white placeholder:text-[#8E69B5] focus:border-[#D46EFF] focus:ring-2 focus:ring-[#9303C5]/30 focus:outline-none transition-all"
                         required
                       />
                     </div>
 
                     <div className="md:col-span-5 space-y-1.5">
-                      <label htmlFor="hub-app-url" className="block text-xs font-medium text-slate-300">
+                      <label htmlFor="hub-app-url" className="block text-xs font-medium text-[#E0B8FF]">
                         {APPS_COPY.urlLabel[language]}
                       </label>
                       <input
@@ -1012,13 +976,13 @@ export default function App() {
                         value={newAppUrl}
                         onChange={(e) => setNewAppUrl(e.target.value)}
                         placeholder={APPS_COPY.urlPlaceholder[language]}
-                        className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                        className="w-full min-h-[44px] rounded-lg border border-[#9303C5]/35 bg-[#02060E]/90 px-3.5 py-2.5 text-sm text-white placeholder:text-[#8E69B5] focus:border-[#D46EFF] focus:ring-2 focus:ring-[#9303C5]/30 focus:outline-none transition-all"
                         required
                       />
                     </div>
 
                     <div className="md:col-span-3 space-y-1.5">
-                      <span className="block text-xs font-medium text-slate-300">
+                      <span className="block text-xs font-medium text-[#E0B8FF]">
                         {APPS_COPY.categoryLabel[language]}
                       </span>
                       <div className="grid grid-cols-2 gap-2">
@@ -1031,8 +995,8 @@ export default function App() {
                               onClick={() => setNewAppCategory(cat)}
                               className={`min-h-[44px] px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                                 selected
-                                  ? 'border-[#A855F7] bg-[#9333EA]/20 text-white'
-                                  : 'border-white/12 bg-[#06060A] text-slate-400 hover:text-white'
+                                  ? 'border-[#D46EFF] bg-[#9303C5]/28 text-white'
+                                  : 'border-[#9303C5]/35 bg-[#02060E]/85 text-[#C9A6EA] hover:text-white'
                               }`}
                             >
                               {cat === 'website'
@@ -1047,7 +1011,7 @@ export default function App() {
 
                   <div className="flex flex-col md:flex-row md:items-end gap-4">
                     <div className="flex-1 space-y-1.5">
-                      <label htmlFor="hub-app-desc" className="block text-xs font-medium text-slate-300">
+                      <label htmlFor="hub-app-desc" className="block text-xs font-medium text-[#E0B8FF]">
                         {APPS_COPY.descLabel[language]}
                       </label>
                       <input
@@ -1056,14 +1020,14 @@ export default function App() {
                         value={newAppDescription}
                         onChange={(e) => setNewAppDescription(e.target.value)}
                         placeholder={APPS_COPY.descPlaceholder[language]}
-                        className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
+                        className="w-full min-h-[44px] rounded-lg border border-[#9303C5]/35 bg-[#02060E]/90 px-3.5 py-2.5 text-sm text-white placeholder:text-[#8E69B5] focus:border-[#D46EFF] focus:ring-2 focus:ring-[#9303C5]/30 focus:outline-none transition-all"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={isSavingApp}
-                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] disabled:opacity-65 text-xs sm:text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,51,234,0.55)] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg border border-[#D46EFF]/45 bg-gradient-to-b from-[#9303C5] to-[#5B027D] hover:from-[#A918DC] hover:to-[#700299] disabled:opacity-65 text-xs sm:text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,3,197,0.58)] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {isSavingApp ? (
                         <>
@@ -1083,7 +1047,7 @@ export default function App() {
 
               {/* Websites & Apps Grid */}
               {filteredStudioApps.length === 0 ? (
-                <div className="rounded-2xl border border-white/[0.09] bg-[#0B0B13]/80 p-10 text-center text-sm text-slate-400">
+                <div className="rounded-2xl border border-[#9303C5]/35 bg-[#0C031A]/85 p-10 text-center text-sm text-[#C9A6EA]">
                   {APPS_COPY.emptyFiltered[language]}
                 </div>
               ) : (
@@ -1101,43 +1065,43 @@ export default function App() {
                           delay: Math.min(idx * 0.05, 0.25),
                           ease: EASE_OUT_EXPO,
                         }}
-                        className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#F5E6D3]/30 bg-[radial-gradient(ellipse_at_top,rgba(245,230,211,0.13),transparent_58%),linear-gradient(180deg,#5A1024_0%,#2A0610_100%)] p-6 sm:p-7 shadow-[0_24px_60px_-24px_rgba(42,6,16,0.92)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5E6D3]/55"
+                        className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#D46EFF]/40 bg-[linear-gradient(155deg,#5C027E_0%,#240443_54%,#02060E_100%)] p-6 sm:p-7 shadow-[0_24px_56px_-22px_rgba(147,3,197,0.48),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E59EFF]/75"
                       >
                         <div
-                          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#F5E6D3]/65 group-hover:via-[#FFF4E4]/90 to-transparent transition-colors"
+                          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#F1D8FF]/70 group-hover:via-white to-transparent transition-colors"
                           aria-hidden="true"
                         />
 
                         <div className="space-y-4">
-                          {/* Clean Unboxed Header Line (Zero-Pill Rule) */}
+                          {/* Clean Unboxed Header Line */}
                           <div className="flex items-center gap-2.5">
-                            <span className="font-mono text-xs font-semibold text-[#F5E6D3] tabular-nums">
+                            <span className="font-mono text-xs font-semibold text-[#F1D8FF] tabular-nums">
                               {String(idx + 1).padStart(2, '0')}.
                             </span>
-                            <span className="text-xs font-medium text-[#E4CEB4] truncate">
+                            <span className="text-xs font-medium text-[#E5C4FF] truncate">
                               {APPS_COPY.categoryLabels[appItem.category][language]}
                             </span>
                             <span
-                              className="h-px flex-1 bg-gradient-to-r from-[#F5E6D3]/45 to-transparent"
+                              className="h-px flex-1 bg-gradient-to-r from-white/45 to-transparent"
                               aria-hidden="true"
                             />
                             {appItem.category === 'website' ? (
-                              <Globe className="w-4 h-4 text-[#F5E6D3] shrink-0" />
+                              <Globe className="w-4 h-4 text-[#F1D8FF] shrink-0" />
                             ) : (
-                              <AppWindow className="w-4 h-4 text-[#F5E6D3] shrink-0" />
+                              <AppWindow className="w-4 h-4 text-[#F1D8FF] shrink-0" />
                             )}
                           </div>
 
                           <div>
-                            <h3 className="font-display text-xl font-bold tracking-tight text-[#FFF8EE] [text-wrap:balance]">
+                            <h3 className="font-display text-xl font-bold tracking-tight text-white [text-wrap:balance]">
                               {appItem.name}
                             </h3>
-                            <p className="mt-1 font-mono text-xs text-[#EAD7BE] truncate">
+                            <p className="mt-1 font-mono text-xs text-[#E5C4FF] truncate">
                               {extractHostname(appItem.url)}
                             </p>
                           </div>
 
-                          <p className="text-sm leading-relaxed text-[#EFE0CE]">
+                          <p className="text-sm leading-relaxed text-[#F5EAFF]/90">
                             {appItem.description ||
                               (language === 'en'
                                 ? 'Official Krelqon web platform ready to open and use.'
@@ -1146,12 +1110,12 @@ export default function App() {
                         </div>
 
                         {/* Action Bar */}
-                        <div className="mt-6 pt-4 border-t border-[#F5E6D3]/15 flex flex-wrap items-center gap-2">
+                        <div className="mt-6 pt-4 border-t border-white/15 flex flex-wrap items-center gap-2">
                           <a
                             href={appItem.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-2 min-h-[42px] flex-1 px-4 py-2 rounded-lg border border-[#FFF4E4]/40 bg-gradient-to-b from-[#FAF0E1] to-[#E6CEAF] hover:from-[#FFFFFF] hover:to-[#F3DFC4] text-xs font-bold text-[#3B0816] shadow-[0_10px_24px_-8px_rgba(245,230,211,0.38)] transition-all whitespace-nowrap"
+                            className="inline-flex items-center justify-center gap-2 min-h-[42px] flex-1 px-4 py-2 rounded-lg border border-white/50 bg-gradient-to-b from-white to-[#F3E2FF] hover:from-white hover:to-white text-xs font-bold text-[#4B026E] shadow-[0_10px_24px_-8px_rgba(2,6,14,0.6)] transition-all whitespace-nowrap"
                           >
                             <span>{APPS_COPY.openBtn[language]}</span>
                             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -1162,7 +1126,7 @@ export default function App() {
                             onClick={() => handleCopyAppUrl(appItem)}
                             aria-label={APPS_COPY.copyBtn[language]}
                             title={isCopied ? APPS_COPY.copiedBtn[language] : APPS_COPY.copyBtn[language]}
-                            className="inline-flex items-center justify-center min-h-[42px] min-w-[42px] px-2.5 rounded-lg border border-[#F5E6D3]/22 bg-[#F5E6D3]/[0.07] hover:bg-[#F5E6D3]/16 text-[#F5E6D3] hover:text-[#FFF8EE] transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center min-h-[42px] min-w-[42px] px-2.5 rounded-lg border border-[#D46EFF]/35 bg-black/25 hover:bg-[#9303C5]/35 text-[#F1D8FF] hover:text-white transition-colors cursor-pointer"
                           >
                             {isCopied ? (
                               <Check className="w-3.5 h-3.5 text-emerald-300" />
@@ -1177,7 +1141,7 @@ export default function App() {
                               onClick={() => handleRemoveApp(appItem.id)}
                               aria-label={APPS_COPY.removeBtn[language]}
                               title={APPS_COPY.removeBtn[language]}
-                              className="inline-flex items-center justify-center min-h-[42px] min-w-[42px] px-2.5 rounded-lg border border-[#F5E6D3]/22 bg-[#F5E6D3]/[0.07] hover:bg-rose-950/50 hover:border-rose-300/40 text-[#E4CEB4] hover:text-white transition-colors cursor-pointer"
+                              className="inline-flex items-center justify-center min-h-[42px] min-w-[42px] px-2.5 rounded-lg border border-[#D46EFF]/35 bg-black/25 hover:bg-rose-950/60 hover:border-rose-400/50 text-[#E5C4FF] hover:text-white transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1192,105 +1156,31 @@ export default function App() {
           </section>
 
           {/* Contact for Job & Partnership Section */}
-          <section id="contact" className="relative border-t border-white/[0.08] bg-transparent">
+          <section id="contact" className="relative border-t border-[#9303C5]/25 bg-transparent">
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#9303C5]/60 to-transparent"
               aria-hidden="true"
             />
 
-            <div className="mx-auto max-w-[1200px] px-6 py-20 lg:py-28">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
-                {/* Left: Partner & Job CTA Copy + Unboxed Pointing Cutout */}
-                <div className="lg:col-span-5 space-y-5">
-                  <div className="space-y-3.5">
-                    <p className="text-xs font-semibold tracking-wide text-[#C084FC]">
+            <div className="mx-auto max-w-[1200px] px-6 py-16 lg:py-24">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-4 lg:gap-0 items-center">
+                {/* Left: Partner & Job CTA Copy + Studio Contact Details */}
+                <div className="md:col-span-12 lg:col-span-4 space-y-6 lg:pr-4">
+                  <div className="space-y-3">
+                    <p className="text-xs font-semibold tracking-wide text-[#DC80FF]">
                       {STUDIO_COPY.ctaSection.kicker[language]}
                     </p>
-                    <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white [text-wrap:balance]">
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
                       {STUDIO_COPY.ctaSection.headline[language]}
                     </h2>
-                    <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                    <p className="text-sm leading-relaxed text-[#D4B8EE]">
                       {STUDIO_COPY.ctaSection.description[language]}
                     </p>
                   </div>
 
-                  {/* Unboxed Seamless Cutout pointing directly at the Job & Partnership Box */}
-                  <div className="relative w-full max-w-[420px] lg:-mr-2">
-                    {/* First-person speech callout box positioned directly above the founder's head */}
-                    <button
-                      type="button"
-                      onClick={() => document.getElementById('contact-name')?.focus()}
-                      className="group relative z-20 mb-3 sm:mb-0 sm:absolute sm:top-16 sm:right-2 sm:left-10 text-left rounded-2xl border border-[#C084FC]/50 bg-gradient-to-b from-[#171728]/95 to-[#10101C]/95 px-4 py-3 shadow-[0_18px_48px_-12px_rgba(147,51,234,0.5),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md transition-all duration-150 hover:border-[#E9D5FF]/70 hover:from-[#1B1B30] hover:to-[#131322] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
-                    >
-                      <span className="block font-display text-sm sm:text-base font-bold text-white">
-                        {language === 'en'
-                          ? '“Share your information right here!”'
-                          : '“আপনার তথ্য এখানে দিন!”'}
-                      </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-[#D8B4FE] group-hover:text-white transition-colors">
-                        <span>
-                          {language === 'en'
-                            ? 'Apply for a job or start a partnership'
-                            : 'চাকরি বা অংশীদারিত্বের জন্য পাশের ফর্মটি পূরণ করুন'}
-                        </span>
-                        <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                      {/* Larger downward speech pointer pointing toward the speaker */}
-                      <svg
-                        viewBox="0 0 32 18"
-                        fill="none"
-                        aria-hidden="true"
-                        className="hidden sm:block absolute -bottom-[17px] left-14 w-8 h-[18px]"
-                      >
-                        <path d="M1 0L16 16L31 0" fill="#10101C" />
-                        <path
-                          d="M1 0L16 16L31 0"
-                          stroke="#C084FC"
-                          strokeOpacity="0.55"
-                          strokeWidth="1.5"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
-
-                    {!portraitError ? (
-                      <div
-                        className="relative aspect-[4/5] w-full overflow-hidden mix-blend-lighten"
-                        style={{
-                          maskImage:
-                            'linear-gradient(to bottom, transparent 0%, black 10%, black 78%, transparent 100%)',
-                          WebkitMaskImage:
-                            'linear-gradient(to bottom, transparent 0%, black 10%, black 78%, transparent 100%)',
-                        }}
-                      >
-                        <img
-                          src="/src/assets/images/founder_pointing_black_1796032833680.jpg"
-                          alt={
-                            language === 'en'
-                              ? 'Krelqon founder pointing directly toward the Job and Partnership application box'
-                              : 'চাকরি ও অংশীদারিত্বের আবেদন ফরমের দিকে নির্দেশ করছেন Krelqon-এর প্রতিষ্ঠাতা'
-                          }
-                          referrerPolicy="no-referrer"
-                          onError={() => setPortraitError(true)}
-                          className="h-full w-full object-cover object-bottom"
-                        />
-                      </div>
-                    ) : (
-                      <div className="flex aspect-[4/5] w-full flex-col items-center justify-center p-6 text-center">
-                        <BrandMark className="w-10 h-10 mb-3" />
-                        <p className="font-display text-base font-semibold text-white">
-                          Krelqon
-                        </p>
-                        <p className="mt-1 text-xs text-slate-400">
-                          {language === 'en' ? 'Bogura, Bangladesh' : 'বগুড়া, বাংলাদেশ'}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="pt-4 border-t border-white/[0.08] space-y-2.5 text-sm text-slate-300">
+                  <div className="pt-4 border-t border-[#9303C5]/25 space-y-2.5 text-sm text-[#D8BEEF]">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#9303C5]/45 bg-[#9303C5]/20 text-[#E59EFF]">
                         <MapPin className="w-4 h-4" />
                       </span>
                       <span>
@@ -1300,7 +1190,7 @@ export default function App() {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#9303C5]/45 bg-[#9303C5]/20 text-[#E59EFF]">
                         <Globe className="w-4 h-4" />
                       </span>
                       <span>
@@ -1310,12 +1200,12 @@ export default function App() {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/25 bg-[#9333EA]/12 text-[#D8B4FE]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#9303C5]/45 bg-[#9303C5]/20 text-[#E59EFF]">
                         <Mail className="w-4 h-4" />
                       </span>
                       <a
                         href="mailto:helloitshaldertechlabs@gmail.com"
-                        className="text-slate-100 hover:text-[#D8B4FE] transition-colors font-medium"
+                        className="text-white hover:text-[#E59EFF] transition-colors font-medium break-all"
                       >
                         helloitshaldertechlabs@gmail.com
                       </a>
@@ -1323,347 +1213,306 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Right: Validated Contact Form with Tactile Job & Partnership Selector */}
-                <div className="relative overflow-hidden lg:col-span-7 rounded-2xl border border-white/[0.14] bg-[radial-gradient(ellipse_at_top,rgba(234,215,190,0.08),transparent_50%),radial-gradient(ellipse_at_bottom_right,rgba(147,51,234,0.12),transparent_55%),linear-gradient(180deg,#151524_0%,#090910_100%)] p-6 sm:p-8 shadow-[0_32px_96px_-26px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.1)]">
-                  <div
-                    className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/65 via-[#E9D5FF]/60 to-transparent"
-                    aria-hidden="true"
-                  />
-
-                  {submittedInquiry ? (
-                    <div className="py-10 space-y-5">
-                      <div className="inline-flex items-center gap-2 text-emerald-400">
-                        <CheckCircle2 className="w-5 h-5" />
-                        <span className="text-sm font-semibold">
-                          {STUDIO_COPY.contactForm.successTitle[language]}
+                {/* Center: Pointing Portrait directly aimed at the compact CV box */}
+                <div className="md:col-span-6 lg:col-span-4 flex justify-center lg:justify-end relative z-10 lg:-mr-6">
+                  <div className="relative w-full max-w-[380px]">
+                    {/* First-person speech callout box positioned above the founder */}
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById('contact-cv-input')?.click()}
+                      className="group relative z-20 mb-3 sm:mb-0 sm:absolute sm:top-3 sm:right-4 sm:left-2 text-left rounded-2xl border border-[#D46EFF]/60 bg-[#140326]/95 px-4 py-2.5 shadow-[0_18px_48px_-14px_rgba(147,3,197,0.55),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md transition-all duration-150 hover:border-[#E59EFF] hover:bg-[#1E0438] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D46EFF]"
+                    >
+                      <span className="block font-display text-sm font-bold text-white">
+                        {language === 'en'
+                          ? '“Share your information right here!”'
+                          : '“আপনার তথ্য এখানে দিন!”'}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-[#E59EFF] group-hover:text-white transition-colors">
+                        <span>
+                          {language === 'en'
+                            ? 'Apply for a job or start a partnership'
+                            : 'চাকরি বা অংশীদারিত্বের জন্য পাশের ফর্মটি পূরণ করুন'}
                         </span>
-                      </div>
-                      <h3 className="font-display text-2xl font-bold text-white">
-                        {submittedInquiry.name}
-                      </h3>
-                      <p className="text-sm sm:text-base leading-relaxed text-slate-300">
-                        {STUDIO_COPY.contactForm.successBody[language]}
-                      </p>
-                      <div className="pt-4 border-t border-white/10 text-xs text-slate-400 space-y-1.5">
-                        <div>
-                          {language === 'en' ? 'Email:' : 'ইমেইল:'}{' '}
-                          <span className="text-slate-200">{submittedInquiry.email}</span>
-                        </div>
-                        <div>
-                          {language === 'en' ? 'Phone:' : 'ফোন:'}{' '}
-                          <span className="text-slate-200">{submittedInquiry.phone}</span>
-                        </div>
-                        <div>
-                          {language === 'en' ? 'Inquiry Type:' : 'বিষয়:'}{' '}
-                          <span className="text-slate-200">{submittedInquiry.topicLabel}</span>
-                        </div>
-                        <div>
-                          {language === 'en' ? 'Details:' : 'বিবরণ:'}{' '}
-                          <span className="text-slate-200">{submittedInquiry.detailLabel}</span>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={resetForm}
-                          className="min-h-[40px] px-4 py-2 rounded-lg border border-white/15 text-sm font-medium text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-                        >
-                          {STUDIO_COPY.contactForm.sendAnother[language]}
-                        </button>
-                        <a
-                          href={submittedInquiry.gmailComposeUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/12 text-xs font-medium text-[#E9D5FF] hover:bg-[#9333EA]/25 transition-colors"
-                        >
-                          <Mail className="w-3.5 h-3.5 shrink-0" />
-                          <span>{STUDIO_COPY.contactForm.openGmailLabel[language]}</span>
-                        </a>
-                      </div>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleContactSubmit} noValidate className="space-y-5">
-                      <h3 className="font-display text-xl font-bold text-white">
-                        {STUDIO_COPY.contactForm.title[language]}
-                      </h3>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                      {/* Downward speech pointer */}
+                      <svg
+                        viewBox="0 0 32 18"
+                        fill="none"
+                        aria-hidden="true"
+                        className="hidden sm:block absolute -bottom-[17px] left-12 w-8 h-[18px]"
+                      >
+                        <path d="M1 0L16 16L31 0" fill="#140326" />
+                        <path
+                          d="M1 0L16 16L31 0"
+                          stroke="#D46EFF"
+                          strokeOpacity="0.6"
+                          strokeWidth="1.5"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
 
-                      {formError && (
-                        <div
-                          role="alert"
-                          className="flex items-start gap-2.5 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3.5 text-sm text-rose-200"
-                        >
-                          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                          <div className="space-y-2.5">
-                            <p>{formError}</p>
-                            {fallbackGmailUrl && (
-                              <a
-                                href={fallbackGmailUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] text-xs font-semibold text-white transition-colors"
-                              >
-                                <Mail className="w-3.5 h-3.5 shrink-0" />
-                                <span>{STUDIO_COPY.contactForm.openGmailLabel[language]}</span>
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Tactile 2x2 Inquiry Type Selector Grid */}
-                      <div className="space-y-2">
-                        <span className="block text-xs font-medium text-slate-300">
-                          {STUDIO_COPY.contactForm.topicLabel[language]}
-                        </span>
-                        <div
-                          role="radiogroup"
-                          aria-label={STUDIO_COPY.contactForm.topicLabel[language]}
-                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
-                        >
-                          {STUDIO_COPY.contactForm.topics.map((item) => {
-                            const selected = topic === item.value;
-                            const isJob = item.value === 'job' || item.value === 'internship';
-                            return (
-                              <button
-                                key={item.value}
-                                type="button"
-                                role="radio"
-                                aria-checked={selected}
-                                onClick={() => setTopic(item.value)}
-                                className={`flex items-center justify-between gap-2.5 min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-xs font-medium transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7] ${
-                                  selected
-                                    ? 'border-[#A855F7] bg-[#9333EA]/15 text-white'
-                                    : 'border-white/10 bg-[#07070C] text-slate-300 hover:border-white/25 hover:text-white'
-                                }`}
-                              >
-                                <span className="inline-flex items-center gap-2 min-w-0">
-                                  {isJob ? (
-                                    <Briefcase
-                                      className={`w-3.5 h-3.5 shrink-0 ${
-                                        selected ? 'text-[#C084FC]' : 'text-slate-500'
-                                      }`}
-                                    />
-                                  ) : (
-                                    <Handshake
-                                      className={`w-3.5 h-3.5 shrink-0 ${
-                                        selected ? 'text-[#C084FC]' : 'text-slate-500'
-                                      }`}
-                                    />
-                                  )}
-                                  <span className="truncate">{item[language]}</span>
-                                </span>
-                                {selected && <Check className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Name & Email */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor="contact-name"
-                            className="block text-xs font-medium text-slate-300"
-                          >
-                            {STUDIO_COPY.contactForm.nameLabel[language]}
-                          </label>
-                          <input
-                            id="contact-name"
-                            type="text"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder={STUDIO_COPY.contactForm.namePlaceholder[language]}
-                            className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor="contact-email"
-                            className="block text-xs font-medium text-slate-300"
-                          >
-                            {STUDIO_COPY.contactForm.emailLabel[language]}
-                          </label>
-                          <input
-                            id="contact-email"
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder={STUDIO_COPY.contactForm.emailPlaceholder[language]}
-                            className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      {/* Phone & Portfolio / Website */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor="contact-phone"
-                            className="block text-xs font-medium text-slate-300"
-                          >
-                            {STUDIO_COPY.contactForm.phoneLabel[language]}
-                          </label>
-                          <input
-                            id="contact-phone"
-                            type="tel"
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            placeholder={STUDIO_COPY.contactForm.phonePlaceholder[language]}
-                            className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor="contact-portfolio"
-                            className="block text-xs font-medium text-slate-300"
-                          >
-                            {STUDIO_COPY.contactForm.portfolioLabel[language]}
-                          </label>
-                          <input
-                            id="contact-portfolio"
-                            type="url"
-                            value={portfolioUrl}
-                            onChange={(e) => setPortfolioUrl(e.target.value)}
-                            placeholder={STUDIO_COPY.contactForm.portfolioPlaceholder[language]}
-                            className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Contextual Job vs Partnership Fields */}
-                      {isCareerInquiry ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="space-y-1.5">
-                            <label
-                              htmlFor="contact-role"
-                              className="block text-xs font-medium text-slate-300"
-                            >
-                              {STUDIO_COPY.contactForm.roleLabel[language]}
-                            </label>
-                            <select
-                              id="contact-role"
-                              value={role}
-                              onChange={(e) => setRole(e.target.value)}
-                              className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
-                            >
-                              {STUDIO_COPY.contactForm.roles.map((item) => (
-                                <option key={item.value} value={item.value}>
-                                  {item[language]}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label
-                              htmlFor="contact-experience"
-                              className="block text-xs font-medium text-slate-300"
-                            >
-                              {STUDIO_COPY.contactForm.experienceLabel[language]}
-                            </label>
-                            <select
-                              id="contact-experience"
-                              value={experience}
-                              onChange={(e) => setExperience(e.target.value)}
-                              className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
-                            >
-                              {STUDIO_COPY.contactForm.experienceLevels.map((item) => (
-                                <option key={item.value} value={item.value}>
-                                  {item[language]}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-1.5">
-                          <label
-                            htmlFor="contact-scope"
-                            className="block text-xs font-medium text-slate-300"
-                          >
-                            {STUDIO_COPY.contactForm.scopeLabel[language]}
-                          </label>
-                          <select
-                            id="contact-scope"
-                            value={scope}
-                            onChange={(e) => setScope(e.target.value)}
-                            className="w-full min-h-[44px] rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all"
-                          >
-                            {STUDIO_COPY.contactForm.scopes.map((item) => (
-                              <option key={item.value} value={item.value}>
-                                {item[language]}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor="contact-message"
-                          className="block text-xs font-medium text-slate-300"
-                        >
-                          {STUDIO_COPY.contactForm.messageLabel[language]}
-                        </label>
-                        <textarea
-                          id="contact-message"
-                          rows={4}
-                          value={message}
-                          onChange={(e) => setMessage(e.target.value)}
-                          placeholder={STUDIO_COPY.contactForm.messagePlaceholder[language]}
-                          className="w-full rounded-lg border border-white/12 bg-[#06060A] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#A855F7] focus:ring-2 focus:ring-[#A855F7]/20 focus:outline-none transition-all resize-y"
-                          required
+                    {!portraitError ? (
+                      <div className="relative aspect-[4/5] w-full bg-transparent">
+                        <img
+                          src="/assets/images/founder_pointing_cutout.png"
+                          alt={
+                            language === 'en'
+                              ? 'Krelqon founder pointing directly toward the Job and Partnership CV box'
+                              : 'চাকরি ও অংশীদারিত্বের CV বক্সের দিকে নির্দেশ করছেন Krelqon-এর প্রতিষ্ঠাতা'
+                          }
+                          referrerPolicy="no-referrer"
+                          onError={() => setPortraitError(true)}
+                          className="h-full w-full object-contain object-bottom drop-shadow-[0_18px_36px_rgba(2,6,14,0.65)]"
                         />
                       </div>
-
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                        <button
-                          type="submit"
-                          disabled={isSubmitting}
-                          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#9333EA] hover:bg-[#7E22CE] disabled:opacity-65 disabled:cursor-not-allowed text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(147,51,234,0.55)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
-                        >
-                          {isSubmitting ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              <span>{STUDIO_COPY.contactForm.submittingBtn[language]}</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>{STUDIO_COPY.contactForm.submitBtn[language]}</span>
-                              <ArrowRight className="w-4 h-4" />
-                            </>
-                          )}
-                        </button>
-
-                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-                          <Mail className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
-                          <span>{STUDIO_COPY.contactForm.directTargetNote[language]}</span>
-                        </span>
+                    ) : (
+                      <div className="flex aspect-[4/5] w-full flex-col items-center justify-center rounded-2xl border border-[#9303C5]/40 bg-[#0C031A]/90 p-6 text-center">
+                        <BrandMark framed frameClassName="w-12 h-12 rounded-xl p-2 mb-3" />
+                        <p className="font-display text-base font-semibold text-white">
+                          Krelqon
+                        </p>
+                        <p className="mt-1 text-xs text-[#C9A6EA]">
+                          {language === 'en' ? 'Bogura, Bangladesh' : 'বগুড়া, বাংলাদেশ'}
+                        </p>
                       </div>
-                    </form>
-                  )}
+                    )}
+                  </div>
+                </div>
+
+                {/* Right: Compact Upload Your CV & Submit Box positioned right next to the pointing hand */}
+                <div className="md:col-span-6 lg:col-span-4 flex justify-center lg:justify-start relative z-20 lg:mt-6">
+                  <div className="relative w-full max-w-[336px] overflow-hidden rounded-2xl border border-[#D46EFF]/50 bg-[radial-gradient(ellipse_at_top,rgba(147,3,197,0.24),transparent_58%),linear-gradient(180deg,#150328_0%,#02060E_100%)] p-5 shadow-[0_24px_60px_-20px_rgba(147,3,197,0.52),inset_0_1px_0_rgba(255,255,255,0.16)]">
+                    <div
+                      className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#E59EFF]/70 via-[#9303C5]/60 to-transparent"
+                      aria-hidden="true"
+                    />
+
+                    {submittedCv ? (
+                      <div className="py-3 space-y-4">
+                        <div className="inline-flex items-center gap-2 text-emerald-300">
+                          <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          <span className="text-xs font-semibold">
+                            {STUDIO_COPY.contactForm.successTitle[language]}
+                          </span>
+                        </div>
+                        <h3 className="font-display text-lg font-bold text-white break-words">
+                          {submittedCv.fileName}
+                        </h3>
+                        <p className="text-xs leading-relaxed text-[#D8BEEF]">
+                          {STUDIO_COPY.contactForm.successBody[language]}
+                        </p>
+                        <div className="pt-3 border-t border-[#9303C5]/30 text-[11px] text-[#C9A6EA] space-y-1">
+                          <div>
+                            {language === 'en' ? 'File Size:' : 'ফাইল সাইজ:'}{' '}
+                            <span className="font-medium text-white">{submittedCv.fileSizeLabel}</span>
+                          </div>
+                          {submittedCv.roleNote && (
+                            <div>
+                              {STUDIO_COPY.contactForm.selectedRolePrefix[language]}{' '}
+                              <span className="font-medium text-white">{submittedCv.roleNote}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={resetForm}
+                            className="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-[#9303C5]/45 text-xs font-medium text-[#E59EFF] hover:bg-[#9303C5]/20 transition-colors cursor-pointer"
+                          >
+                            {STUDIO_COPY.contactForm.sendAnother[language]}
+                          </button>
+                          <a
+                            href={submittedCv.gmailComposeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-[#D46EFF]/45 bg-[#9303C5]/25 text-xs font-medium text-white hover:bg-[#9303C5] transition-colors"
+                          >
+                            <Mail className="w-3.5 h-3.5 shrink-0" />
+                            <span>{STUDIO_COPY.contactForm.openGmailLabel[language]}</span>
+                          </a>
+                        </div>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleContactSubmit} noValidate className="space-y-4">
+                        <div className="space-y-2">
+                          <h3 className="font-display text-base sm:text-lg font-bold text-white leading-snug">
+                            {STUDIO_COPY.contactForm.title[language]}
+                          </h3>
+                          {selectedRoleNote && (
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#D46EFF]/45 bg-[#9303C5]/25 px-2.5 py-1 text-[11px] font-medium text-[#F5EAFF]">
+                              <span className="truncate max-w-[230px]">
+                                {STUDIO_COPY.contactForm.selectedRolePrefix[language]} {selectedRoleNote}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedRoleNote(null)}
+                                aria-label="Clear selected role"
+                                className="text-[#E59EFF] hover:text-white cursor-pointer shrink-0"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          )}
+                        </div>
+
+                        {formError && (
+                          <div
+                            role="alert"
+                            className="flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-950/50 p-3 text-xs text-rose-200"
+                          >
+                            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                            <div className="space-y-2">
+                              <p>{formError}</p>
+                              {fallbackGmailUrl && (
+                                <a
+                                  href={fallbackGmailUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg bg-[#9303C5] hover:bg-[#A918DC] text-[11px] font-semibold text-white transition-colors"
+                                >
+                                  <Mail className="w-3 h-3 shrink-0" />
+                                  <span>{STUDIO_COPY.contactForm.openGmailLabel[language]}</span>
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Compact Upload Your CV Dropzone */}
+                        <div>
+                          <input
+                            id="contact-cv-input"
+                            type="file"
+                            accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                            onChange={(e) => {
+                              const nextFile = e.target.files?.[0] || null;
+                              handleCvFileSelect(nextFile);
+                              e.target.value = '';
+                            }}
+                            className="sr-only"
+                          />
+
+                          {!cvFile ? (
+                            <button
+                              id="contact-cv-dropzone"
+                              type="button"
+                              onClick={() => document.getElementById('contact-cv-input')?.click()}
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                setIsDraggingCv(true);
+                              }}
+                              onDragLeave={() => setIsDraggingCv(false)}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                setIsDraggingCv(false);
+                                const dropped = e.dataTransfer.files?.[0] || null;
+                                handleCvFileSelect(dropped);
+                              }}
+                              className={`group w-full rounded-xl border-2 border-dashed p-5 text-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D46EFF] ${
+                                isDraggingCv
+                                  ? 'border-[#E59EFF] bg-[#9303C5]/30 shadow-[0_0_28px_-8px_rgba(147,3,197,0.65)]'
+                                  : 'border-[#9303C5]/55 bg-[#02060E]/85 hover:border-[#D46EFF] hover:bg-[#19032F]/75'
+                              }`}
+                            >
+                              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[#D46EFF]/45 bg-gradient-to-b from-[#9303C5]/45 to-[#48036B]/55 text-[#F5EAFF] shadow-[0_10px_24px_-8px_rgba(147,3,197,0.65)] transition-transform duration-200 group-hover:scale-105">
+                                <Upload className="w-5 h-5" />
+                              </div>
+                              <p className="mt-3 font-display text-sm sm:text-base font-bold text-white">
+                                {STUDIO_COPY.contactForm.uploadLabel[language]}
+                              </p>
+                              <p className="mt-1 text-xs text-[#D4B8EE]">
+                                {STUDIO_COPY.contactForm.uploadHint[language]}
+                              </p>
+                              <p className="mt-1.5 font-mono text-[10px] text-[#B88CE3]">
+                                {STUDIO_COPY.contactForm.allowedFormats[language]}
+                              </p>
+                            </button>
+                          ) : (
+                            <div
+                              id="contact-cv-dropzone"
+                              tabIndex={0}
+                              className="flex items-center justify-between gap-2.5 rounded-xl border border-[#D46EFF]/60 bg-[#9303C5]/20 p-3.5 shadow-[0_12px_28px_-12px_rgba(147,3,197,0.55)]"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#D46EFF]/50 bg-[#02060E] text-[#E59EFF]">
+                                  <FileText className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-display text-xs sm:text-sm font-bold text-white truncate">
+                                    {cvFile.name}
+                                  </p>
+                                  <p className="font-mono text-[11px] text-[#E5C4FF]">
+                                    {formatFileSize(cvFile.size)}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => document.getElementById('contact-cv-input')?.click()}
+                                  className="min-h-[32px] px-2.5 py-1 rounded-lg border border-[#D46EFF]/40 bg-[#02060E]/80 hover:bg-[#9303C5]/35 text-[11px] font-semibold text-[#F5EAFF] transition-colors cursor-pointer"
+                                >
+                                  {language === 'en' ? 'Change' : 'পরিবর্তন'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCvFileSelect(null)}
+                                  aria-label="Remove selected CV"
+                                  className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg border border-[#D46EFF]/40 bg-[#02060E]/80 hover:bg-rose-950/60 hover:border-rose-400/50 text-[#E5C4FF] hover:text-white transition-colors cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="space-y-2 pt-0.5">
+                          <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="inline-flex w-full items-center justify-center gap-2 min-h-[42px] px-5 py-2 rounded-xl border border-[#D46EFF]/50 bg-gradient-to-b from-[#9303C5] to-[#5B027D] hover:from-[#A918DC] hover:to-[#700299] disabled:opacity-65 disabled:cursor-not-allowed text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(147,3,197,0.62)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D46EFF]"
+                          >
+                            {isSubmitting ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span>{STUDIO_COPY.contactForm.submittingBtn[language]}</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>{STUDIO_COPY.contactForm.submitBtn[language]}</span>
+                                <ArrowRight className="w-4 h-4" />
+                              </>
+                            )}
+                          </button>
+
+                          <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#C9A6EA] text-center">
+                            <Mail className="w-3 h-3 text-[#DC80FF] shrink-0" />
+                            <span className="truncate">{STUDIO_COPY.contactForm.directTargetNote[language]}</span>
+                          </p>
+                        </div>
+                      </form>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
           </section>
 
           {/* About Us — Leadership & Direct Contact Section */}
-          <section id="about" className="relative border-t border-white/[0.08] bg-[#07070D]/70 backdrop-blur-sm">
+          <section id="about" className="relative border-t border-[#9303C5]/25 bg-[#04020C]/75 backdrop-blur-sm">
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#9303C5]/60 to-transparent"
               aria-hidden="true"
             />
 
             <div className="mx-auto max-w-[1200px] px-6 py-16 lg:py-22 space-y-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                 <div className="lg:col-span-7 space-y-3">
-                  <p className="text-xs font-semibold tracking-wide text-[#D8B4FE]">
+                  <p className="text-xs font-semibold tracking-wide text-[#DC80FF]">
                     {STUDIO_COPY.aboutSection.kicker[language]}
                   </p>
                   <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
@@ -1671,13 +1520,13 @@ export default function App() {
                   </h2>
                 </div>
                 <div className="lg:col-span-5">
-                  <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                  <p className="text-sm sm:text-base leading-relaxed text-[#D4B8EE]">
                     {STUDIO_COPY.aboutSection.intro[language]}
                   </p>
                 </div>
               </div>
 
-              <div className="max-w-[600px]">
+              <div className="max-w-[740px]">
                 {STUDIO_COPY.aboutSection.members.map((member, index) => (
                   <motion.div
                     key={member.id}
@@ -1689,23 +1538,34 @@ export default function App() {
                       delay: index * 0.08,
                       ease: EASE_OUT_EXPO,
                     }}
-                    className="group relative overflow-hidden rounded-2xl border border-white/[0.15] bg-[radial-gradient(ellipse_at_top_left,rgba(192,132,252,0.18),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(253,230,138,0.06),transparent_50%),linear-gradient(145deg,#171728_0%,#0B0B14_55%,#07070D_100%)] p-3.5 sm:p-4 shadow-[0_28px_72px_-22px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D8B4FE]/55 hover:shadow-[0_32px_84px_-22px_rgba(147,51,234,0.42),inset_0_1px_0_rgba(255,255,255,0.2)]"
+                    className="group relative overflow-hidden rounded-2xl border border-[#D46EFF]/50 bg-[linear-gradient(145deg,#9303C5_0%,#48036B_48%,#02060E_100%)] p-3.5 sm:p-4 shadow-[0_28px_68px_-22px_rgba(147,3,197,0.52),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#E59EFF]/80 hover:shadow-[0_32px_78px_-22px_rgba(147,3,197,0.65),inset_0_1px_0_rgba(255,255,255,0.3)]"
                   >
                     <div
-                      className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/75 group-hover:via-[#FDE68A]/75 to-transparent transition-colors duration-300"
+                      className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/70 group-hover:via-white to-transparent transition-colors duration-300"
                       aria-hidden="true"
                     />
                     <div
-                      className="pointer-events-none absolute inset-x-14 bottom-0 h-px bg-gradient-to-r from-transparent via-[#A855F7]/40 to-transparent"
+                      className="pointer-events-none absolute inset-x-14 bottom-0 h-px bg-gradient-to-r from-transparent via-[#D46EFF]/60 to-transparent"
                       aria-hidden="true"
                     />
 
-                    <div className="flex flex-col sm:flex-row items-stretch gap-4">
-                      {/* Left: Compact Museum-Grade Portrait Frame */}
+                    <div className="flex flex-col sm:flex-row items-center sm:items-stretch gap-4 sm:gap-5">
+                      {/* Left: Full Uncropped 16:9 Portrait Frame (B&W by default, real color on hover or click) */}
                       {member.photo && !aboutPhotoErrors[member.id] ? (
-                        <div className="relative h-56 sm:h-auto sm:min-h-[214px] w-full sm:w-[168px] xl:w-[184px] shrink-0 overflow-hidden rounded-xl border border-white/[0.16] bg-[#050509] shadow-[0_18px_42px_-16px_rgba(147,51,234,0.55),inset_0_1px_0_rgba(255,255,255,0.16)]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedCeoPhotos((prev) => ({
+                              ...prev,
+                              [member.id]: !prev[member.id],
+                            }))
+                          }
+                          aria-pressed={!!revealedCeoPhotos[member.id]}
+                          aria-label={`${member.name[language]} — toggle full color portrait`}
+                          className="group/photo relative aspect-video w-full sm:w-[310px] xl:w-[336px] self-center shrink-0 overflow-hidden rounded-xl border border-[#D46EFF]/35 bg-[#02060E] shadow-[0_18px_42px_-16px_rgba(2,6,14,0.75),inset_0_1px_0_rgba(255,255,255,0.14)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D46EFF]"
+                        >
                           <div
-                            className="pointer-events-none absolute inset-x-6 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
+                            className="pointer-events-none absolute inset-x-6 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
                             aria-hidden="true"
                           />
                           <img
@@ -1715,30 +1575,19 @@ export default function App() {
                             onError={() =>
                               setAboutPhotoErrors((prev) => ({ ...prev, [member.id]: true }))
                             }
-                            className="h-full w-full object-cover object-[50%_30%] contrast-[1.05] saturate-[1.06] transition-transform duration-500 group-hover:scale-[1.03]"
+                            className={`h-full w-full object-contain transition-[filter,transform] duration-500 ease-out group-hover/photo:scale-[1.02] group-hover/photo:grayscale-0 group-hover/photo:contrast-100 ${
+                              revealedCeoPhotos[member.id]
+                                ? 'grayscale-0 contrast-100'
+                                : 'grayscale contrast-[1.06]'
+                            }`}
                           />
                           <div
-                            className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/12"
+                            className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/10"
                             aria-hidden="true"
                           />
-                          <div
-                            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#05050A]/92 via-[#05050A]/38 to-transparent"
-                            aria-hidden="true"
-                          />
-                          <div className="pointer-events-none absolute inset-x-2.5 bottom-2 flex items-center gap-1.5">
-                            <span className="font-mono text-[10px] font-semibold tracking-wider text-[#F5E6D3] tabular-nums">
-                              0{index + 1}
-                            </span>
-                            <span className="text-[10px] text-white/45" aria-hidden="true">
-                              ·
-                            </span>
-                            <span className="font-display text-[10px] font-semibold tracking-wide text-white/90">
-                              {STUDIO_COPY.brandName}
-                            </span>
-                          </div>
-                        </div>
+                        </button>
                       ) : (
-                        <div className="flex h-56 sm:h-auto sm:min-h-[214px] w-full sm:w-[168px] xl:w-[184px] shrink-0 items-center justify-center rounded-xl border border-white/14 bg-[#050509] text-[#C084FC]">
+                        <div className="flex aspect-video w-full sm:w-[310px] xl:w-[336px] self-center shrink-0 items-center justify-center rounded-xl border border-[#D46EFF]/35 bg-[#02060E] text-[#F1D8FF]">
                           <User className="w-8 h-8" />
                         </div>
                       )}
@@ -1747,39 +1596,39 @@ export default function App() {
                       <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <BrandMark className="w-3.5 h-3.5 shrink-0" />
-                            <p className="font-display text-[11px] font-semibold tracking-wide bg-gradient-to-r from-[#FFF4E4] via-[#E9D5FF] to-[#C084FC] bg-clip-text text-transparent truncate">
+                            <BrandMark framed frameClassName="w-6 h-6 rounded-md p-1" />
+                            <p className="font-display text-[11px] font-semibold tracking-wide text-[#F5EAFF] truncate">
                               {member.role[language]}
                             </p>
                             <span
-                              className="h-px flex-1 bg-gradient-to-r from-[#D8B4FE]/40 to-transparent"
+                              className="h-px flex-1 bg-gradient-to-r from-white/45 to-transparent"
                               aria-hidden="true"
                             />
-                            <span className="font-mono text-[10px] font-semibold text-[#EAD7BE]/75 tabular-nums shrink-0">
+                            <span className="font-mono text-[10px] font-semibold text-[#E5C4FF] tabular-nums shrink-0">
                               0{index + 1}
                             </span>
                           </div>
-                          <h3 className="font-display text-xl sm:text-[22px] font-bold tracking-tight leading-[1.2] bg-gradient-to-r from-white via-[#FAF5FF] to-[#E9D5FF] bg-clip-text text-transparent truncate">
+                          <h3 className="font-display text-xl sm:text-[22px] font-bold tracking-tight leading-[1.2] text-white truncate">
                             {member.name[language]}
                           </h3>
                         </div>
 
-                        <dl className="mt-2.5 border-t border-white/[0.09] text-xs">
-                          <div className="grid grid-cols-12 divide-x divide-white/[0.1] py-2 border-b border-white/[0.08]">
+                        <dl className="mt-2.5 border-t border-white/15 text-xs">
+                          <div className="grid grid-cols-12 divide-x divide-white/15 py-2 border-b border-white/15">
                             <div className="col-span-8 pr-2.5 min-w-0">
-                              <dt className="text-[11px] font-medium text-slate-400">
+                              <dt className="text-[11px] font-medium text-[#E5C4FF]">
                                 {STUDIO_COPY.aboutSection.labels.role[language]}
                               </dt>
-                              <dd className="mt-0.5 font-display text-xs font-semibold text-slate-100 truncate">
+                              <dd className="mt-0.5 font-display text-xs font-semibold text-white truncate">
                                 {member.role[language]}
                               </dd>
                             </div>
 
                             <div className="col-span-4 pl-2.5">
-                              <dt className="text-[11px] font-medium text-slate-400">
+                              <dt className="text-[11px] font-medium text-[#E5C4FF]">
                                 {STUDIO_COPY.aboutSection.labels.age[language]}
                               </dt>
-                              <dd className="mt-0.5 font-display text-xs font-semibold text-[#F5E6D3] tabular-nums">
+                              <dd className="mt-0.5 font-display text-xs font-semibold text-[#F5EAFF] tabular-nums">
                                 {member.age[language]}
                               </dd>
                             </div>
@@ -1788,37 +1637,37 @@ export default function App() {
                           <div className="mt-2 space-y-1.5">
                             <a
                               href={`tel:${member.mobile.replace(/[^+\d]/g, '')}`}
-                              className="group/link flex items-center justify-between gap-2 py-2 px-2.5 -mx-1 rounded-xl bg-white/[0.025] hover:bg-[#9333EA]/[0.16] transition-all duration-200"
+                              className="group/link flex items-center justify-between gap-2 py-2 px-2.5 -mx-1 rounded-xl bg-black/25 hover:bg-[#9303C5]/35 transition-all duration-200"
                             >
-                              <dt className="inline-flex items-center gap-2 text-slate-300 shrink-0">
-                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#D8B4FE]/30 bg-gradient-to-b from-[#A855F7]/25 to-[#7E22CE]/15 text-[#F3E8FF] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+                              <dt className="inline-flex items-center gap-2 text-[#F5EAFF] shrink-0">
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#D46EFF]/45 bg-[#9303C5]/35 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
                                   <Phone className="w-3 h-3" />
                                 </span>
-                                <span className="text-[11px] font-medium text-slate-300 whitespace-nowrap">
+                                <span className="text-[11px] font-medium text-[#F5EAFF] whitespace-nowrap">
                                   {STUDIO_COPY.aboutSection.labels.mobile[language]}
                                 </span>
                               </dt>
                               <dd className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-white tabular-nums whitespace-nowrap">
                                 <span>{member.mobile}</span>
-                                <ArrowUpRight className="w-3 h-3 text-slate-500 group-hover/link:text-[#E9D5FF] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-all shrink-0" />
+                                <ArrowUpRight className="w-3 h-3 text-[#E5C4FF] group-hover/link:text-white group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-all shrink-0" />
                               </dd>
                             </a>
 
                             <a
                               href={`mailto:${member.gmail}`}
-                              className="group/link flex items-center justify-between gap-2 py-2 px-2.5 -mx-1 rounded-xl bg-white/[0.025] hover:bg-[#9333EA]/[0.16] transition-all duration-200"
+                              className="group/link flex items-center justify-between gap-2 py-2 px-2.5 -mx-1 rounded-xl bg-black/25 hover:bg-[#9303C5]/35 transition-all duration-200"
                             >
-                              <dt className="inline-flex items-center gap-2 text-slate-300 shrink-0">
-                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#D8B4FE]/30 bg-gradient-to-b from-[#A855F7]/25 to-[#7E22CE]/15 text-[#F3E8FF] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+                              <dt className="inline-flex items-center gap-2 text-[#F5EAFF] shrink-0">
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#D46EFF]/45 bg-[#9303C5]/35 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
                                   <Mail className="w-3 h-3" />
                                 </span>
-                                <span className="text-[11px] font-medium text-slate-300 whitespace-nowrap">
+                                <span className="text-[11px] font-medium text-[#F5EAFF] whitespace-nowrap">
                                   {STUDIO_COPY.aboutSection.labels.gmail[language]}
                                 </span>
                               </dt>
-                              <dd className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-xs font-medium text-slate-100">
+                              <dd className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-xs font-medium text-white">
                                 <span className="truncate">{member.gmail}</span>
-                                <ArrowUpRight className="w-3 h-3 text-slate-500 group-hover/link:text-[#E9D5FF] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-all shrink-0" />
+                                <ArrowUpRight className="w-3 h-3 text-[#E5C4FF] group-hover/link:text-white group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 transition-all shrink-0" />
                               </dd>
                             </a>
                           </div>
@@ -1830,10 +1679,10 @@ export default function App() {
               </div>
 
               {/* Studio Roster — 25 Photo-Free Pending Role Cards */}
-              <div className="pt-4 border-t border-white/[0.08] space-y-5">
+              <div className="pt-4 border-t border-[#9303C5]/25 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold tracking-wide text-[#EAD7BE]">
+                    <p className="text-xs font-semibold tracking-wide text-[#DC80FF]">
                       {STUDIO_COPY.aboutSection.rosterKicker[language]}
                     </p>
                     <h3 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
@@ -1846,43 +1695,43 @@ export default function App() {
                   {STUDIO_COPY.aboutSection.pendingRoles.map((pendingRole, idx) => (
                     <div
                       key={pendingRole.id}
-                      className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-white/[0.12] bg-[radial-gradient(ellipse_at_top_left,rgba(168,85,247,0.12),transparent_55%),linear-gradient(155deg,#131320_0%,#090910_100%)] p-4 shadow-[0_18px_42px_-20px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.09)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D8B4FE]/45 hover:shadow-[0_22px_50px_-20px_rgba(147,51,234,0.34),inset_0_1px_0_rgba(255,255,255,0.16)]"
+                      className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#9303C5]/40 bg-[linear-gradient(158deg,#02060E_0%,#22043D_56%,#6B0392_100%)] p-4 shadow-[0_18px_38px_-18px_rgba(147,3,197,0.38),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D46EFF]/80 hover:shadow-[0_22px_48px_-16px_rgba(147,3,197,0.55),inset_0_1px_0_rgba(255,255,255,0.2)]"
                     >
                       <div
-                        className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#E9D5FF]/45 group-hover:via-[#FDE68A]/65 to-transparent transition-colors duration-200"
+                        className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#D46EFF]/55 group-hover:via-white/80 to-transparent transition-colors duration-200"
                         aria-hidden="true"
                       />
 
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] font-semibold text-[#D8B4FE] tabular-nums shrink-0">
+                          <span className="font-mono text-[11px] font-semibold text-[#E59EFF] tabular-nums shrink-0">
                             {String(idx + 2).padStart(2, '0')}.
                           </span>
-                          <span className="text-[11px] font-medium text-slate-400 truncate">
+                          <span className="text-[11px] font-medium text-[#D7B5F8] truncate">
                             {pendingRole.department[language]}
                           </span>
                           <span
-                            className="h-px flex-1 bg-gradient-to-r from-white/[0.14] to-transparent"
+                            className="h-px flex-1 bg-gradient-to-r from-[#D46EFF]/40 to-transparent"
                             aria-hidden="true"
                           />
-                          <span className="font-mono text-[11px] font-semibold text-[#EAD7BE] shrink-0 whitespace-nowrap">
+                          <span className="font-mono text-[11px] font-semibold text-[#F1D8FF] shrink-0 whitespace-nowrap">
                             {STUDIO_COPY.aboutSection.pendingBadge[language]}
                           </span>
                         </div>
 
-                        <h4 className="font-display text-[15px] font-bold tracking-tight leading-snug text-white group-hover:text-[#F5E6D3] transition-colors">
+                        <h4 className="font-display text-[15px] font-bold tracking-tight leading-snug text-white group-hover:text-[#F5EAFF] transition-colors">
                           {pendingRole.title}
                         </h4>
                       </div>
 
-                      <div className="mt-3.5 pt-2.5 border-t border-white/[0.08] flex items-center justify-between gap-3">
-                        <span className="text-[11px] text-slate-400 truncate">
+                      <div className="mt-3.5 pt-2.5 border-t border-white/15 flex items-center justify-between gap-3">
+                        <span className="text-[11px] text-[#DEC2F8] truncate">
                           {STUDIO_COPY.aboutSection.rosterNote[language]}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleApplyForPendingRole(pendingRole)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#E9D5FF] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#F5EAFF] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <span>{STUDIO_COPY.aboutSection.applyAction[language]}</span>
                           <ArrowUpRight className="w-3 h-3" />
@@ -1897,23 +1746,23 @@ export default function App() {
         </main>
 
         {/* Quiet Footer + Premium Bottom Current Address */}
-        <footer className="relative z-10 border-t border-white/[0.08] bg-[#040407]/85 backdrop-blur-md">
+        <footer className="relative z-10 border-t border-[#9303C5]/25 bg-[#02060E]/95 backdrop-blur-md">
           <div className="mx-auto max-w-[1200px] px-6 pt-10 pb-12">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
               <div className="flex items-center gap-3">
-                <BrandMark className="w-7 h-7 shrink-0" />
+                <BrandMark framed frameClassName="w-9 h-9 rounded-xl p-1.5" />
                 <div>
                   <div className="font-display text-sm font-bold text-white">
                     {STUDIO_COPY.brandName}
                   </div>
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-[#C9A6EA]">
                     {STUDIO_COPY.tagline} ·{' '}
                     {language === 'en' ? 'Bogura, Bangladesh' : 'বগুড়া, বাংলাদেশ'}
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-6 text-xs text-slate-400">
+              <div className="flex flex-wrap items-center gap-6 text-xs text-[#C9A6EA]">
                 <a href="#top" className="hover:text-white transition-colors">
                   {STUDIO_COPY.nav.overview[language]}
                 </a>
@@ -1933,42 +1782,42 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}
-                  className="text-slate-300 hover:text-[#C084FC] transition-colors cursor-pointer"
+                  className="font-medium text-[#E28AFF] hover:text-white transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'বাংলায় দেখুন' : 'Switch to English'}
                 </button>
               </div>
 
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-[#9D78C4]">
                 © {new Date().getFullYear()} Krelqon. All rights reserved.
               </div>
             </div>
 
             {/* Very Bottom Flagship Studio Address Showcase */}
-            <div className="mt-10 pt-8 border-t border-white/[0.08]">
-              <div className="relative overflow-hidden rounded-2xl border border-white/[0.15] bg-[radial-gradient(ellipse_at_top_left,rgba(234,215,190,0.1),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(168,85,247,0.14),transparent_52%),linear-gradient(160deg,#151524_0%,#090910_55%,#12121E_100%)] p-6 sm:p-8 shadow-[0_30px_90px_-28px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.1)]">
+            <div className="mt-10 pt-8 border-t border-[#9303C5]/25">
+              <div className="relative overflow-hidden rounded-2xl border border-[#D46EFF]/45 bg-[linear-gradient(155deg,#02060E_0%,#3C035E_52%,#9303C5_100%)] p-6 sm:p-8 shadow-[0_26px_70px_-24px_rgba(147,3,197,0.5),inset_0_1px_0_rgba(255,255,255,0.18)]">
                 <div
-                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#EAD7BE]/70 via-[#E9D5FF]/60 to-transparent"
+                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[#F1D8FF]/75 via-[#D46EFF]/60 to-transparent"
                   aria-hidden="true"
                 />
                 <div
-                  className="pointer-events-none absolute inset-x-20 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9333EA]/35 to-transparent"
+                  className="pointer-events-none absolute inset-x-20 bottom-0 h-px bg-gradient-to-r from-transparent via-[#9303C5]/60 to-transparent"
                   aria-hidden="true"
                 />
 
                 {/* Top Plaque Header */}
-                <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/15">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#A855F7]/30 bg-[#9333EA]/15 text-[#D8B4FE]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#D46EFF]/40 bg-[#9303C5]/30 text-[#F5EAFF]">
                       <MapPin className="w-4 h-4" />
                     </div>
-                    <p className="font-display text-xs font-semibold tracking-[0.14em] text-[#D8B4FE]">
+                    <p className="font-display text-xs font-semibold tracking-[0.14em] text-[#F5EAFF]">
                       {STUDIO_COPY.currentAddress.kicker[language]}
                     </p>
                   </div>
 
-                  <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-300">
-                    <BrandMark className="w-4 h-4 shrink-0" />
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-[#F5EAFF]">
+                    <BrandMark framed frameClassName="w-6 h-6 rounded-md p-1" />
                     <span>{STUDIO_COPY.currentAddress.subline[language]}</span>
                   </div>
                 </div>
@@ -1977,19 +1826,19 @@ export default function App() {
                 <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
                   <div className="lg:col-span-8 space-y-5">
                     <div>
-                      <p className="font-display text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-white via-[#F5E8FF] to-[#D8B4FE] bg-clip-text text-transparent [text-wrap:balance]">
+                      <p className="font-display text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-white via-[#F5EAFF] to-[#E5B8FF] bg-clip-text text-transparent [text-wrap:balance]">
                         {STUDIO_COPY.currentAddress.primaryLine[language]}
                       </p>
-                      <p className="mt-1 font-display text-base sm:text-lg font-medium text-slate-200">
+                      <p className="mt-1 font-display text-base sm:text-lg font-medium text-[#F5EAFF]">
                         {STUDIO_COPY.currentAddress.secondaryLine[language]}
                       </p>
                     </div>
 
                     {/* Structured Locality Breakdown */}
-                    <dl className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4 border-t border-white/[0.08]">
+                    <dl className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4 border-t border-white/15">
                       {STUDIO_COPY.currentAddress.segments.map((segment) => (
                         <div key={segment.label.en}>
-                          <dt className="text-[11px] font-medium text-slate-400">
+                          <dt className="text-[11px] font-medium text-[#E5C4FF]">
                             {segment.label[language]}
                           </dt>
                           <dd className="mt-0.5 text-sm font-semibold text-white">
@@ -2000,16 +1849,16 @@ export default function App() {
                     </dl>
                   </div>
 
-                  <div className="lg:col-span-4 lg:border-l lg:border-white/[0.08] lg:pl-7 flex flex-col items-start lg:items-end gap-4 border-t lg:border-t-0 border-white/[0.08] pt-5 lg:pt-0">
+                  <div className="lg:col-span-4 lg:border-l lg:border-white/15 lg:pl-7 flex flex-col items-start lg:items-end gap-4 border-t lg:border-t-0 border-white/15 pt-5 lg:pt-0">
                     <div className="lg:text-right">
-                      <p className="text-xs font-medium text-slate-400">
+                      <p className="text-xs font-medium text-[#E5C4FF]">
                         {STUDIO_COPY.currentAddress.directLabel[language]}
                       </p>
                       <a
                         href="mailto:helloitshaldertechlabs@gmail.com"
-                        className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-slate-100 hover:text-[#D8B4FE] transition-colors"
+                        className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-white hover:text-[#F1D8FF] transition-colors"
                       >
-                        <Mail className="w-3.5 h-3.5 text-[#C084FC] shrink-0" />
+                        <Mail className="w-3.5 h-3.5 text-[#E5C4FF] shrink-0" />
                         <span>helloitshaldertechlabs@gmail.com</span>
                       </a>
                     </div>
@@ -2017,16 +1866,16 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleCopyAddress}
-                      className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg border border-[#A855F7]/35 bg-[#9333EA]/15 hover:bg-[#9333EA]/25 hover:border-[#C084FC]/60 text-xs font-semibold text-white transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A855F7]"
+                      className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg border border-white/45 bg-gradient-to-b from-white to-[#F3E2FF] hover:from-white hover:to-white text-xs font-bold text-[#4B026E] shadow-[0_10px_24px_-8px_rgba(2,6,14,0.65)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
                       {copiedAddress ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                           <span>{STUDIO_COPY.currentAddress.copiedLabel[language]}</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5 text-[#D8B4FE] shrink-0" />
+                          <Copy className="w-3.5 h-3.5 text-[#68028F] shrink-0" />
                           <span>{STUDIO_COPY.currentAddress.copyLabel[language]}</span>
                         </>
                       )}

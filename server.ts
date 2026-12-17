@@ -56,14 +56,22 @@ function writeStoredApps(items: StudioAppRecord[]): void {
 }
 
 interface ContactPayload {
-  name?: unknown;
-  email?: unknown;
-  phone?: unknown;
-  topicLabel?: unknown;
-  detailLabel?: unknown;
-  portfolioUrl?: unknown;
-  message?: unknown;
+  fileName?: unknown;
+  mimeType?: unknown;
+  fileBase64?: unknown;
+  roleTitle?: unknown;
 }
+
+const MAX_CV_BYTES = 8 * 1024 * 1024;
+const ALLOWED_CV_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.png', '.jpg', '.jpeg']);
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+};
 
 function sanitizeHeaderValue(value: string): string {
   return value.replace(/[\r\n]+/g, ' ').trim();
@@ -90,7 +98,8 @@ function isValidHttpUrl(rawUrl: string): boolean {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '16kb' }));
+  app.use('/api/apps', express.json({ limit: '16kb' }));
+  app.use('/api/contact', express.json({ limit: '12mb' }));
 
   app.get('/api/apps', (_req: Request, res: Response) => {
     const items = readStoredApps();
@@ -164,41 +173,30 @@ async function startServer() {
   app.post('/api/contact', async (req: Request, res: Response) => {
     const body = (req.body || {}) as ContactPayload;
 
-    const name = typeof body.name === 'string' ? sanitizeHeaderValue(body.name) : '';
-    const email = typeof body.email === 'string' ? sanitizeHeaderValue(body.email) : '';
-    const phone = typeof body.phone === 'string' ? sanitizeHeaderValue(body.phone) : '';
-    const topicLabel =
-      typeof body.topicLabel === 'string' ? sanitizeHeaderValue(body.topicLabel) : 'General Inquiry';
-    const detailLabel =
-      typeof body.detailLabel === 'string' ? sanitizeHeaderValue(body.detailLabel) : '';
-    const portfolioRaw =
-      typeof body.portfolioUrl === 'string' ? sanitizeHeaderValue(body.portfolioUrl) : '';
-    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const rawFileName = typeof body.fileName === 'string' ? sanitizeHeaderValue(body.fileName) : '';
+    const safeFileName = path.basename(rawFileName).replace(/[^a-zA-Z0-9._\-\s()]/g, '_').trim();
+    const ext = path.extname(safeFileName).toLowerCase();
+    const rawBase64 = typeof body.fileBase64 === 'string' ? body.fileBase64.trim() : '';
+    const roleTitle = typeof body.roleTitle === 'string' ? sanitizeHeaderValue(body.roleTitle).slice(0, 120) : '';
 
-    if (name.length < 2 || name.length > 120) {
-      res.status(400).json({ ok: false, error: 'Invalid name length.' });
+    if (!safeFileName || !ALLOWED_CV_EXTENSIONS.has(ext)) {
+      res.status(400).json({ ok: false, error: 'Please upload a PDF, DOC, DOCX, PNG, or JPG CV file.' });
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 180) {
-      res.status(400).json({ ok: false, error: 'Invalid email address.' });
+    if (!rawBase64 || !/^[A-Za-z0-9+/=]+$/.test(rawBase64)) {
+      res.status(400).json({ ok: false, error: 'Invalid CV file encoding.' });
       return;
     }
 
-    if (phone.length < 7 || phone.length > 40) {
-      res.status(400).json({ ok: false, error: 'Invalid phone number.' });
+    const fileBuffer = Buffer.from(rawBase64, 'base64');
+    if (fileBuffer.length === 0 || fileBuffer.length > MAX_CV_BYTES) {
+      res.status(400).json({ ok: false, error: 'CV file must be between 1 byte and 8 MB.' });
       return;
     }
 
-    if (portfolioRaw && (!isValidHttpUrl(portfolioRaw) || portfolioRaw.length > 300)) {
-      res.status(400).json({ ok: false, error: 'Invalid portfolio URL.' });
-      return;
-    }
-
-    if (message.length < 10 || message.length > 4000) {
-      res.status(400).json({ ok: false, error: 'Invalid message length.' });
-      return;
-    }
+    const requestedMime = typeof body.mimeType === 'string' ? sanitizeHeaderValue(body.mimeType) : '';
+    const contentType = EXTENSION_MIME_MAP[ext] || requestedMime || 'application/octet-stream';
 
     const gmailAppPassword = process.env.GMAIL_APP_PASSWORD?.trim();
     const gmailUser = process.env.GMAIL_USER?.trim() || STUDIO_GMAIL;
@@ -221,45 +219,47 @@ async function startServer() {
         },
       });
 
-      const subject = `Krelqon Inquiry: ${topicLabel} — ${name}`;
+      const fileSizeKb = (fileBuffer.length / 1024).toFixed(1);
+      const subject = roleTitle
+        ? `Krelqon CV Submission (${roleTitle}) — ${safeFileName}`
+        : `Krelqon CV Submission — ${safeFileName}`;
+
       const plainText = [
-        'New Inquiry via Krelqon Website',
+        'New CV Submitted via Krelqon Website',
         '----------------------------------------',
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Phone / WhatsApp: ${phone}`,
-        `Inquiry Type: ${topicLabel}`,
-        detailLabel ? `Details: ${detailLabel}` : null,
-        portfolioRaw ? `Portfolio / Link: ${portfolioRaw}` : null,
-        '',
-        'Message:',
-        message,
+        `File Name: ${safeFileName}`,
+        `File Size: ${fileSizeKb} KB`,
+        roleTitle ? `Selected Role: ${roleTitle}` : null,
+        `Submitted At: ${new Date().toISOString()}`,
       ]
         .filter(Boolean)
         .join('\n');
 
       const htmlBody = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; color: #111827; line-height: 1.6;">
-          <h2 style="color: #6D28D9; margin-bottom: 16px;">New Inquiry — Krelqon</h2>
-          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-            <tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Name</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(name)}</td></tr>
-            <tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Email</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(email)}</td></tr>
-            <tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Phone / WhatsApp</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(phone)}</td></tr>
-            <tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Inquiry Type</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(topicLabel)}</td></tr>
-            ${detailLabel ? `<tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Details</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(detailLabel)}</td></tr>` : ''}
-            ${portfolioRaw ? `<tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Portfolio</td><td style="padding: 8px; border: 1px solid #E5E7EB;"><a href="${escapeHtml(portfolioRaw)}">${escapeHtml(portfolioRaw)}</a></td></tr>` : ''}
+          <h2 style="color: #9303C5; margin-bottom: 16px;">New CV Submission — Krelqon</h2>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+            <tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">CV File</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(safeFileName)}</td></tr>
+            <tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">File Size</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(fileSizeKb)} KB</td></tr>
+            ${roleTitle ? `<tr><td style="padding: 8px; border: 1px solid #E5E7EB; font-weight: bold;">Selected Role</td><td style="padding: 8px; border: 1px solid #E5E7EB;">${escapeHtml(roleTitle)}</td></tr>` : ''}
           </table>
-          <div style="padding: 14px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; white-space: pre-wrap;">${escapeHtml(message)}</div>
+          <p style="font-size: 13px; color: #4B5563;">The uploaded CV is attached to this email.</p>
         </div>
       `;
 
       await transporter.sendMail({
         from: `"Krelqon Website" <${gmailUser}>`,
         to: STUDIO_GMAIL,
-        replyTo: email,
         subject,
         text: plainText,
         html: htmlBody,
+        attachments: [
+          {
+            filename: safeFileName,
+            content: fileBuffer,
+            contentType,
+          },
+        ],
       });
 
       res.status(200).json({

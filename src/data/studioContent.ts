@@ -107,55 +107,24 @@ export const STUDIO_COPY = {
       en: 'Contact for Job & Partnership',
       bn: 'চাকরি ও অংশীদারিত্বের আবেদন',
     },
-    nameLabel: { en: 'Full Name', bn: 'আপনার নাম' },
-    namePlaceholder: { en: 'e.g., Rafiqul Islam', bn: 'যেমন: রফিকুল ইসলাম' },
-    emailLabel: { en: 'Email Address', bn: 'ইমেইল ঠিকানা' },
-    emailPlaceholder: { en: 'you@example.com', bn: 'you@example.com' },
-    phoneLabel: { en: 'Phone / WhatsApp', bn: 'ফোন / হোয়াটসঅ্যাপ নম্বর' },
-    phonePlaceholder: { en: '+880 1XXX-XXXXXX', bn: '+880 1XXX-XXXXXX' },
-    topicLabel: { en: 'Inquiry Type', bn: 'যোগাযোগের বিষয়' },
-    topics: [
-      { value: 'job', en: 'Job & Career Application', bn: 'চাকরি ও ক্যারিয়ার আবেদন' },
-      { value: 'internship', en: 'Internship & Game Dev Training', bn: 'ইন্টার্নশিপ ও প্রশিক্ষণ' },
-      { value: 'partnership', en: 'Studio Partnership & Co-Development', bn: 'ব্যবসায়িক অংশীদারিত্ব ও কো-ডেভেলপমেন্ট' },
-      { value: 'publishing', en: 'Game Publishing & Investment', bn: 'গেম পাবলিশিং ও বিনিয়োগ' },
-    ],
-    roleLabel: { en: 'Preferred Role', bn: 'পছন্দের পদ' },
-    roles: [
-      { value: 'game-dev', en: 'Game Developer (Unity / Unreal / C# / C++)', bn: 'গেম ডেভেলপার (ইউনিটি / আনরিয়েল)' },
-      { value: '3d-artist', en: '3D Artist & Animator', bn: 'থ্রিডি আর্টিস্ট ও অ্যানিমেটর' },
-      { value: 'game-designer', en: 'Game & Level Designer', bn: 'গেম ও লেভেল ডিজাইনার' },
-      { value: '2d-ui', en: '2D Concept / UI-UX Artist', bn: 'টুডি কনসেপ্ট / ইউআই-ইউএক্স আর্টিস্ট' },
-      { value: 'qa-audio', en: 'QA Engineer / Sound Designer', bn: 'কিউএ ইঞ্জিনিয়ার / সাউন্ড ডিজাইনার' },
-    ],
-    experienceLabel: { en: 'Experience Level', bn: 'অভিজ্ঞতার স্তর' },
-    experienceLevels: [
-      { value: 'fresher', en: 'Fresher / Student (0–1 yr)', bn: 'নবীন / শিক্ষার্থী (০–১ বছর)' },
-      { value: 'mid', en: 'Mid-Level (2–4 yrs)', bn: 'মধ্যম স্তর (২–৪ বছর)' },
-      { value: 'senior', en: 'Senior / Lead (5+ yrs)', bn: 'সিনিয়র / লিড (৫+ বছর)' },
-    ],
-    scopeLabel: { en: 'Collaboration Scope', bn: 'সহযোগিতার ধরন' },
-    scopes: [
-      { value: 'full-cycle', en: 'Full-Cycle Game Development', bn: 'সম্পূর্ণ গেম ডেভেলপমেন্ট' },
-      { value: 'co-dev', en: 'Co-Development & Engineering Support', bn: 'কো-ডেভেলপমেন্ট ও ইঞ্জিনিয়ারিং' },
-      { value: 'art-3d', en: '3D Art & Asset Production', bn: 'থ্রিডি আর্ট ও অ্যাসেট প্রোডাকশন' },
-      { value: 'publishing', en: 'Publishing / Strategic Investment', bn: 'পাবলিশিং / কৌশলগত বিনিয়োগ' },
-    ],
-    portfolioLabel: {
-      en: 'Portfolio, GitHub, LinkedIn or Website (Optional)',
-      bn: 'পোর্টফোলিও, গিটহাব, লিংকডইন বা ওয়েবসাইট (ঐচ্ছিক)',
+    uploadLabel: {
+      en: 'Upload Your CV',
+      bn: 'আপনার সিভি আপলোড করুন',
     },
-    portfolioPlaceholder: {
-      en: 'https://artstation.com/yourname or linkedin.com/in/...',
-      bn: 'https://artstation.com/... অথবা linkedin.com/in/...',
+    uploadHint: {
+      en: 'Click to browse or drag and drop your CV here',
+      bn: 'সিভি ফাইল সিলেক্ট করতে ক্লিক করুন বা ড্র্যাগ করে ছাড়ুন',
     },
-    messageLabel: { en: 'Message / Details', bn: 'বিস্তারিত বার্তা' },
-    messagePlaceholder: {
-      en: 'Tell us about your skills, past games, or partnership goals...',
-      bn: 'আপনার দক্ষতা, পূর্বের কাজ অথবা অংশীদারিত্বের লক্ষ্য সম্পর্কে লিখুন...',
+    allowedFormats: {
+      en: 'PDF, DOC, DOCX, PNG or JPG (Max 8 MB)',
+      bn: 'PDF, DOC, DOCX, PNG বা JPG (সর্বোচ্চ ৮ মেগাবাইট)',
     },
-    submitBtn: { en: 'Send Message', bn: 'বার্তা পাঠান' },
-    submittingBtn: { en: 'Sending to Gmail...', bn: 'জিমেইলে পাঠানো হচ্ছে...' },
+    selectedRolePrefix: {
+      en: 'Applying for:',
+      bn: 'আবেদনের পদ:',
+    },
+    submitBtn: { en: 'Submit', bn: 'জমা দিন' },
+    submittingBtn: { en: 'Submitting to Gmail...', bn: 'জিমেইলে পাঠানো হচ্ছে...' },
     directTargetNote: {
       en: 'Delivered directly to helloitshaldertechlabs@gmail.com',
       bn: 'সরাসরি helloitshaldertechlabs@gmail.com জিমেইলে পাঠানো হবে',
@@ -165,14 +134,14 @@ export const STUDIO_COPY = {
       bn: 'জিমেইল অ্যাপ দিয়ে পাঠান',
     },
     successTitle: {
-      en: 'Sent Directly to Studio Gmail',
-      bn: 'সরাসরি স্টুডিও জিমেইলে পাঠানো হয়েছে',
+      en: 'CV Sent to Studio Gmail',
+      bn: 'সিভি স্টুডিও জিমেইলে পাঠানো হয়েছে',
     },
     successBody: {
-      en: 'Your message has been delivered to helloitshaldertechlabs@gmail.com. Our Bogura team will review your submission and respond within 2 business days.',
-      bn: 'আপনার বার্তাটি সরাসরি helloitshaldertechlabs@gmail.com ঠিকানায় পাঠানো হয়েছে। আমাদের বগুড়া টিম পর্যালোচনা করে ২ কর্মদিবসের মধ্যে যোগাযোগ করবে।',
+      en: 'Your CV has been delivered to helloitshaldertechlabs@gmail.com. Our Bogura team will review it and reach out soon.',
+      bn: 'আপনার সিভি সরাসরি helloitshaldertechlabs@gmail.com ঠিকানায় পাঠানো হয়েছে। আমাদের বগুড়া টিম পর্যালোচনা করে শীঘ্রই যোগাযোগ করবে।',
     },
-    sendAnother: { en: 'Send Another Message', bn: 'নতুন বার্তা পাঠান' },
+    sendAnother: { en: 'Upload Another CV', bn: 'আরেকটি সিভি পাঠান' },
   },
   aboutSection: {
     kicker: {
@@ -222,7 +191,7 @@ export const STUDIO_COPY = {
         age: { en: '17', bn: '১৭' },
         mobile: '01343174241',
         gmail: 'gobindahaldar72@gmail.com',
-        photo: '/assets/aistudio/Subtly_Glowing_Portrait_by_the_Railing_cbf2ced1.png',
+        photo: '/assets/aistudio/Smiling_Young_Man_in_Soft_Night_Bokeh_70215ff7.png',
       },
     ],
     pendingRoles: [
